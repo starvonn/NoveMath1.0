@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile - NoveMath LMS{% endblock %}
+
+{% block body %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar -->
+        {% include 'partials/sidebar.html' %}
+        
+        <!-- Main Content -->
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+            <div class="content-wrapper">
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div>
+                        <h1><i class="bi bi-person-circle me-3"></i>My Profile</h1>
+                        <p class="text-muted">View and manage your profile</p>
+                    </div>
+                    <div>
+                        <a href="{{ url_for('user.settings') }}" class="btn btn-primary">
+                            <i class="bi bi-gear me-2"></i>Settings
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- Profile Card -->
+                <div class="row">
+                    <div class="col-md-4 mb-4">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <div class="profile-avatar">
+                                    {{ user.username[:1].upper() if user.username else 'S' }}
+                                </div>
+                                <h4 class="mt-3">{{ user.username|default('Student') }}</h4>
+                                <p class="text-muted">{{ user.email }}</p>
+                                <p class="mb-0">
+                                    <span class="badge bg-primary" style="font-size: 14px;">
+                                        Level {{ user.level|default(1) }}
+                                    </span>
+                                </p>
+                            </div>
+                        </div>
+                        
+                        <!-- Stats Card -->
+                        <div class="card mt-3">
+                            <div class="card-body">
+                                <h6 class="card-title">Statistics</h6>
+                                <div class="stat-item">
+                                    <i class="bi bi-lightning-fill text-warning"></i>
+                                    <span>{{ user.xp|default(0) }} XP</span>
+                                </div>
+                                <div class="stat-item">
+                                    <i class="bi bi-coin text-warning"></i>
+                                    <span>{{ user.coins|default(0) }} Coins</span>
+                                </div>
+                                <div class="stat-item">
+                                    <i class="bi bi-fire text-danger"></i>
+                                    <span>{{ user.streak|default(0) }} Day Streak</span>
+                                </div>
+                                <div class="stat-item">
+                                    <i class="bi bi-award-fill text-primary"></i>
+                                    <span>{{ badges|length }} Badges</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-8">
+                        <!-- Activity Card -->
+                        <div class="card mb-4">
+                            <div class="card-body">
+                                <h5 class="card-title">Recent Activity</h5>
+                                <div class="activity-list">
+                                    <div class="activity-item">
+                                        <i class="bi bi-book-fill text-primary"></i>
+                                        <div class="activity-content">
+                                            <p class="mb-0">Completed a lesson</p>
+                                            <small class="text-muted">Today</small>
+                                        </div>
+                                    </div>
+                                    <div class="activity-item">
+                                        <i class="bi bi-trophy-fill text-warning"></i>
+                                        <div class="activity-content">
+                                            <p class="mb-0">Earned 50 XP</p>
+                                            <small class="text-muted">Today</small>
+                                        </div>
+                                    </div>
+                                    <div class="activity-item">
+                                        <i class="bi bi-clipboard-check text-success"></i>
+                                        <div class="activity-content">
+                                            <p class="mb-0">Passed a knowledge check</p>
+                                            <small class="text-muted">Yesterday</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Achievements Card -->
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Recent Badges</h5>
+                                {% if badges %}
+                                <div class="row">
+                                    {% for badge in badges[:4] %}
+                                    <div class="col-md-3 text-center mb-3">
+                                        <i class="bi bi-award-fill text-warning" style="font-size: 48px;"></i>
+                                        <p class="small mt-2 mb-0">{{ badge.name }}</p>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                <a href="{{ url_for('badges.index') }}" class="btn btn-sm btn-outline-primary mt-2">View All Badges</a>
+                                {% else %}
+                                <p class="text-muted">No badges earned yet. Keep learning to earn your first badge!</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<style>
+.profile-avatar {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1e3a8a, #2563eb);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    font-weight: 700;
+    margin: 0 auto;
+}
+
+.stat-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--gray-200);
+}
+
+.stat-item:last-child {
+    border-bottom: none;
+}
+
+.stat-item i {
+    font-size: 24px;
+}
+
+.activity-list {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.activity-item {
+    display: flex;
+    align-items: start;
+    gap: 15px;
+}
+
+.activity-item i {
+    font-size: 24px;
+    margin-top: 5px;
+}
+
+.activity-content {
+    flex: 1;
+}
+</style>
+{% endblock %}

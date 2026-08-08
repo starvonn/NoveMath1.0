@@ -1,0 +1,63 @@
+<!-- Sidebar -->
+<aside class="sidebar">
+    <div class="sidebar-header">
+        <a href="{{ url_for('dashboard.index') }}" class="sidebar-logo">
+            <i class="bi bi-calculator-fill"></i>
+            <div class="sidebar-logo-text">
+                <h3>NoveMath</h3>
+                <p>Grade 9 Mathematics</p>
+            </div>
+        </a>
+    </div>
+    
+    <nav class="sidebar-nav">
+        <div class="nav-item">
+            <a href="{{ url_for('dashboard.index') }}" class="nav-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+                <i class="bi bi-house-fill"></i>
+                <span>Dashboard</span>
+            </a>
+        </div>
+        <div class="nav-item">
+            <a href="{{ url_for('modules.index') }}" class="nav-link {% if request.endpoint.startswith('modules') %}active{% endif %}">
+                <i class="bi bi-book-fill"></i>
+                <span>Modules</span>
+            </a>
+        </div>
+        <div class="nav-item">
+            <a href="{{ url_for('leaderboard.index') }}" class="nav-link {% if request.endpoint == 'leaderboard.index' %}active{% endif %}">
+                <i class="bi bi-trophy-fill"></i>
+                <span>Leaderboard</span>
+            </a>
+        </div>
+        <div class="nav-item">
+            <a href="{{ url_for('progress.index') }}" class="nav-link {% if request.endpoint == 'progress.index' %}active{% endif %}">
+                <i class="bi bi-graph-up"></i>
+                <span>Progress</span>
+            </a>
+        </div>
+        <div class="nav-item">
+            <a href="{{ url_for('badges.index') }}" class="nav-link {% if request.endpoint == 'badges.index' %}active{% endif %}">
+                <i class="bi bi-award-fill"></i>
+                <span>Badges</span>
+            </a>
+        </div>
+        <div class="nav-item">
+            <a href="{{ url_for('user.profile') }}" class="nav-link {% if request.endpoint == 'user.profile' %}active{% endif %}">
+                <i class="bi bi-person-fill"></i>
+                <span>Profile</span>
+            </a>
+        </div>
+        <div class="nav-item">
+            <a href="{{ url_for('user.settings') }}" class="nav-link {% if request.endpoint == 'user.settings' %}active{% endif %}">
+                <i class="bi bi-gear-fill"></i>
+                <span>Settings</span>
+            </a>
+        </div>
+        <div class="nav-item">
+            <a href="{{ url_for('auth.logout') }}" class="nav-link">
+                <i class="bi bi-box-arrow-right"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </nav>
+</aside>

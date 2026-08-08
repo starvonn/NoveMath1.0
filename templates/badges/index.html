@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}My Badges - NoveMath LMS{% endblock %}
+
+{% block body %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar -->
+        {% include 'partials/sidebar.html' %}
+        
+        <!-- Main Content -->
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+            <div class="content-wrapper">
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div>
+                        <h1><i class="bi bi-award-fill me-3"></i>My Badges</h1>
+                        <p class="text-muted">Achievements you've earned</p>
+                    </div>
+                </div>
+                
+                <!-- Stats -->
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <h2>{{ badges|length|default(0) }}</h2>
+                                <p class="text-muted mb-0">Badges Earned</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <h2>{{ available_badges|default(10) }}</h2>
+                                <p class="text-muted mb-0">Available to Earn</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <h2>{{ (badges|length / (available_badges|default(10)) * 100)|round|int }}%</h2>
+                                <p class="text-muted mb-0">Completion</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Badges Grid -->
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title mb-4">Your Badges</h5>
+                        
+                        {% if badges %}
+                        <div class="row">
+                            {% for badge in badges %}
+                            <div class="col-md-3 mb-4">
+                                <div class="badge-card text-center">
+                                    <div class="badge-icon">
+                                        <i class="bi bi-award-fill text-warning" style="font-size: 64px;"></i>
+                                    </div>
+                                    <h6 class="mt-3">{{ badge.name }}</h6>
+                                    <small class="text-muted">{{ badge.description }}</small>
+                                    <div class="mt-2">
+                                        <small class="text-muted">Earned: {{ badge.awarded_at.strftime('%b %d, %Y') if badge.awarded_at else 'Recently' }}</small>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="text-center py-5 text-muted">
+                            <i class="bi bi-award" style="font-size: 64px; opacity: 0.3;"></i>
+                            <h5 class="mt-3">No Badges Yet</h5>
+                            <p>Complete lessons and quizzes to earn your first badge!</p>
+                            <a href="{{ url_for('modules.index') }}" class="btn btn-primary mt-3">Start Learning</a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Available Badges -->
+                <div class="card mt-4">
+                    <div class="card-body">
+                        <h5 class="card-title mb-4">Available Badges</h5>
+                        <div class="row">
+                            <div class="col-md-3 mb-4">
+                                <div class="badge-card text-center locked">
+                                    <div class="badge-icon">
+                                        <i class="bi bi-lock-fill text-muted" style="font-size: 64px;"></i>
+                                    </div>
+                                    <h6 class="mt-3">First Steps</h6>
+                                    <small class="text-muted">Complete your first lesson</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-4">
+                                <div class="badge-card text-center locked">
+                                    <div class="badge-icon">
+                                        <i class="bi bi-lock-fill text-muted" style="font-size: 64px;"></i>
+                                    </div>
+                                    <h6 class="mt-3">Quiz Master</h6>
+                                    <small class="text-muted">Pass 10 knowledge checks</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-4">
+                                <div class="badge-card text-center locked">
+                                    <div class="badge-icon">
+                                        <i class="bi bi-lock-fill text-muted" style="font-size: 64px;"></i>
+                                    </div>
+                                    <h6 class="mt-3">Module Complete</h6>
+                                    <small class="text-muted">Finish a complete module</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-4">
+                                <div class="badge-card text-center locked">
+                                    <div class="badge-icon">
+                                        <i class="bi bi-lock-fill text-muted" style="font-size: 64px;"></i>
+                                    </div>
+                                    <h6 class="mt-3">Perfect Score</h6>
+                                    <small class="text-muted">Get 100% on a test</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<style>
+.badge-card {
+    padding: 20px;
+    border: 2px solid var(--gray-200);
+    border-radius: 12px;
+    transition: all 0.3s ease;
+}
+
+.badge-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-lg);
+}
+
+.badge-card.locked {
+    opacity: 0.5;
+}
+
+.badge-icon {
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+</style>
+{% endblock %}

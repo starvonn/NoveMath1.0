@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+
+{% block title %}Verify Login - NoveMath LMS{% endblock %}
+
+{% block body %}
+<div class="auth-wrapper">
+    <div class="auth-container" style="max-width: 500px;">
+        <div class="auth-form-container">
+            <!-- Logo -->
+            <div class="text-center mb-4">
+                <div style="width: 80px; height: 80px; background: linear-gradient(135deg, var(--primary-blue), var(--secondary-blue)); border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);">
+                    <i class="bi bi-shield-check-fill" style="font-size: 40px; color: white;"></i>
+                </div>
+            </div>
+            
+            <div class="auth-form-content">
+                <h2 class="auth-title text-center">Verify Login</h2>
+                <p class="auth-subtitle text-center">
+                    Enter the verification code sent to<br>
+                    <strong>{{ email }}</strong>
+                </p>
+                
+                <!-- Flash Messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+                
+                <form method="POST" action="{{ url_for('auth.verify_login') }}" class="auth-form" id="verifyForm">
+                    <div class="mb-4">
+                        <label for="otp" class="form-label text-center d-block">Enter Verification Code</label>
+                        <div class="otp-input-container" style="display: flex; justify-content: center; gap: 10px; margin: 20px 0;">
+                            <input type="text" class="otp-digit" maxlength="1" pattern="[0-9]" required autofocus>
+                            <input type="text" class="otp-digit" maxlength="1" pattern="[0-9]" required>
+                            <input type="text" class="otp-digit" maxlength="1" pattern="[0-9]" required>
+                            <input type="text" class="otp-digit" maxlength="1" pattern="[0-9]" required>
+                            <input type="text" class="otp-digit" maxlength="1" pattern="[0-9]" required>
+                            <input type="text" class="otp-digit" maxlength="1" pattern="[0-9]" required>
+                        </div>
+                        <input type="hidden" name="otp" id="otp">
+                        <small class="form-text text-muted d-block text-center">
+                            <i class="bi bi-clock"></i> Code expires in <span id="timer">5:00</span>
+                        </small>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100 btn-auth">
+                        <i class="bi bi-check-circle me-2"></i>
+                        Verify & Login
+                    </button>
+                </form>
+                
+                <div class="text-center mt-4">
+                    <p class="mb-2">Didn't receive the code?</p>
+                    <button id="resendBtn" class="btn btn-link" onclick="resendOTP()">
+                        <i class="bi bi-arrow-clockwise me-2"></i>
+                        Resend Code
+                    </button>
+                </div>
+                
+                <div class="auth-divider">
+                    <span>Or</span>
+                </div>
+                
+                <a href="{{ url_for('auth.login') }}" class="btn btn-outline-secondary w-100">
+                    <i class="bi bi-arrow-left me-2"></i>
+                    Back to Login
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.otp-digit {
+    width: 50px;
+    height: 60px;
+    font-size: 24px;
+    font-weight: 700;
+    text-align: center;
+    border: 2px solid var(--gray-300);
+    border-radius: 10px;
+    transition: all 0.3s;
+}
+
+.otp-digit:focus {
+    outline: none;
+    border-color: var(--primary-blue);
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+}
+
+.otp-digit.filled {
+    border-color: var(--primary-blue);
+    background: var(--light-blue);
+}
+
+#resendBtn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+</style>
+
+<script>
+// OTP Input handling
+const otpDigits = document.querySelectorAll('.otp-digit');
+const otpHidden = document.getElementById('otp');
+
+otpDigits.forEach((digit, index) => {
+    digit.addEventListener('input', function(e) {
+        if (this.value.length === 1) {
+            this.classList.add('filled');
+            if (index < otpDigits.length - 1) {
+                otpDigits[index + 1].focus();
+            }
+            updateOTPValue();
+        }
+    });
+    
+    digit.addEventListener('keydown', function(e) {
+        if (e.key === 'Backspace') {
+            if (this.value === '' && index > 0) {
+                otpDigits[index - 1].focus();
+                otpDigits[index - 1].value = '';
+                otpDigits[index - 1].classList.remove('filled');
+            } else {
+                this.value = '';
+                this.classList.remove('filled');
+            }
+            updateOTPValue();
+            e.preventDefault();
+        }
+    });
+    
+    digit.addEventListener('paste', function(e) {
+        e.preventDefault();
+        const pastedData = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+        pastedData.split('').forEach((char, i) => {
+            if (otpDigits[i]) {
+                otpDigits[i].value = char;
+                otpDigits[i].classList.add('filled');
+            }
+        });
+        if (pastedData.length < 6) {
+            otpDigits[pastedData.length].focus();
+        }
+        updateOTPValue();
+    });
+});
+
+function updateOTPValue() {
+    const otp = Array.from(otpDigits).map(d => d.value).join('');
+    otpHidden.value = otp;
+}
+
+// Countdown timer
+let timeLeft = 300;
+const timerElement = document.getElementById('timer');
+const resendBtn = document.getElementById('resendBtn');
+
+function updateTimer() {
+    const minutes = Math.floor(timeLeft / 60);
+    const seconds = timeLeft % 60;
+    timerElement.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+    
+    if (timeLeft === 0) {
+        timerElement.parentElement.innerHTML = '<i class="bi bi-exclamation-triangle"></i> Code expired';
+        timerElement.parentElement.classList.add('text-danger');
+        resendBtn.disabled = false;
+    } else {
+        timeLeft--;
+    }
+}
+
+setInterval(updateTimer, 1000);
+
+// Resend OTP
+let resending = false;
+function resendOTP() {
+    if (resending) return;
+    
+    resending = true;
+    resendBtn.disabled = true;
+    resendBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Sending...';
+    
+    fetch('{{ url_for("auth.resend_login_otp") }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            timeLeft = 300;
+            timerElement.parentElement.classList.remove('text-danger');
+            
+            const alertDiv = document.createElement('div');
+            alertDiv.className = 'alert alert-success alert-dismissible fade show';
+            alertDiv.innerHTML = `
+                ${data.message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            document.querySelector('.auth-form').insertAdjacentElement('beforebegin', alertDiv);
+            
+            otpDigits.forEach(digit => {
+                digit.value = '';
+                digit.classList.remove('filled');
+            });
+            otpDigits[0].focus();
+        } else {
+            alert('Failed to resend code: ' + data.error);
+        }
+    })
+    .catch(error => {
+        alert('Error: ' + error);
+    })
+    .finally(() => {
+        resending = false;
+        resendBtn.disabled = false;
+        resendBtn.innerHTML = '<i class="bi bi-arrow-clockwise me-2"></i>Resend Code';
+    });
+}
+</script>
+{% endblock %}

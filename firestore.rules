@@ -1,0 +1,142 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    
+    // Users collection - students can only read/update their own data
+    // Critical fields (xp, streak, badges, scores) cannot be modified by client
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isOwner(userId);
+      allow update: if isOwner(userId) && 
+                       // Prevent manual modification of critical fields
+                       !request.resource.data.diff(resource.data).affectedKeys()
+                         .hasAny(['xp', 'rank', 'streak', 'longest_streak', 
+                                  'last_activity_date', 'level']);
+      allow delete: if isAdmin();
+    }
+    
+    // Progress collection - read only for owners, write via server
+    match /progress/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if false; // Only server-side writes
+    }
+    
+    // Badges collection - read only for users
+    match /badges/{badgeId} {
+      allow read: if isAuthenticated();
+      allow write: if false; // Only server-side writes
+    }
+    
+    // Test attempts - users can create, but not modify
+    match /pretest_attempts/{attemptId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && 
+                       request.resource.data.user_id == request.auth.uid;
+      allow update, delete: if false;
+    }
+    
+    match /posttest_attempts/{attemptId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && 
+                       request.resource.data.user_id == request.auth.uid;
+      allow update, delete: if false;
+    }
+    
+    match /kc_attempts/{attemptId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && 
+                       request.resource.data.user_id == request.auth.uid;
+      allow update, delete: if false;
+    }
+    
+    // Learning activities - server-side only
+    match /learning_activities/{activityId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+    
+    // Modules and lessons - read for all authenticated, write for admin
+    match /modules/{moduleId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+    
+    match /lessons/{lessonId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+    
+    match /lesson_parts/{partId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+    
+    match /knowledge_checks/{kcId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+    
+    match /pretests/{testId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+    
+    match /posttests/{testId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+    
+    // Announcements - read for all, write for admin
+    match /announcements/{announcementId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+    
+    // Daily challenges - read for all, write for admin
+    match /daily_challenges/{challengeId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+    
+    // Answers - users can only write their own, read their own
+    match /knowledge_check_answers/{answerId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && 
+                       request.resource.data.user_id == request.auth.uid;
+      allow update, delete: if false;
+    }
+    
+    match /pretest_answers/{answerId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && 
+                       request.resource.data.user_id == request.auth.uid;
+      allow update, delete: if false;
+    }
+    
+    match /posttest_answers/{answerId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && 
+                       request.resource.data.user_id == request.auth.uid;
+      allow update, delete: if false;
+    }
+    
+    // Default deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

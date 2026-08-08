@@ -1,0 +1,63 @@
+{
+  "module": {
+    "title": "Solving Quadratic Equations",
+    "grade_level": 9,
+    "subject": "Mathematics",
+    "description": "Learn to solve quadratic equations using multiple methods: extracting square roots, factoring, completing the square, and using the quadratic formula.",
+    "order": 1,
+    "total_lessons": 4,
+    "estimated_hours": 8,
+    "xp_reward": 200,
+    "difficulty": "Intermediate"
+  },
+  "lessons": [
+    {
+      "lesson_num": 1,
+      "title": "Introduction to Quadratic Equations",
+      "description": "Learn what quadratic equations are and their standard form",
+      "parts_count": 2,
+      "duration_minutes": 60,
+      "parts": [
+        {
+          "order": 1,
+          "title": "What is a Quadratic Equation?",
+          "content_type": "lesson",
+          "content": "A quadratic equation in one variable is a mathematical sentence of degree 2 that can be written in the standard form: ax² + bx + c = 0, where a, b, and c are real numbers and a ≠ 0. The quadratic term is ax², the linear term is bx, and c is the constant term."
+        },
+        {
+          "order": 2,
+          "title": "Standard Form and Examples",
+          "content_type": "lesson",
+          "content": "Example: 2x² + 5x - 3 = 0 is in standard form with a=2, b=5, c=-3. When equations like 3x(x-2)=10 are not in standard form, expand and rearrange: 3x²-6x-10=0."
+        }
+      ]
+    },
+    {
+      "lesson_num": 2,
+      "title": "Solving by Extracting Square Roots",
+      "description": "Solve quadratic equations of the form x² = k",
+      "parts_count": 3,
+      "duration_minutes": 90,
+      "parts": [
+        {
+          "order": 1,
+          "title": "Finding Square Roots",
+          "content_type": "lesson",
+          "content": "Review: √16 = 4, -√25 = -5, √49 = 7, ±√36 = ±6. Understanding square roots is essential for solving quadratic equations by extraction."
+        },
+        {
+          "order": 2,
+          "title": "Properties of x² = k",
+          "content_type": "lesson",
+          "content": "Three cases: (1) If k > 0, then x² = k has two real solutions: x = ±√k. (2) If k = 0, then x² = k has one real solution: x = 0. (3) If k < 0, then x² = k has no real solutions."
+        },
+        {
+          "order": 3,
+          "title": "Solving Equations by Extracting Square Roots",
+          "content_type": "lesson",
+          "content": "Example: x² - 16 = 0. Rewrite as x² = 16. Since 16 > 0, x = ±√16 = ±4. Check: (4)² - 16 = 0 ✓ and (-4)² - 16 = 0 ✓. Another example: (x-4)² - 25 = 0 becomes (x-4)² = 25, so x-4 = ±5, giving x = 9 or x = -1."
+        }
+      ]
+    }
+  ]
+}
