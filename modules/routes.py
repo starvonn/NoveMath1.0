@@ -12,7 +12,13 @@ def index():
     user_id = session.get('user_id')
     progress = firestore_service.get_user_progress(user_id)
     
-    return render_template('modules/index.html', modules=modules, progress=progress)
+    # Get all lessons for progress calculation
+    all_lessons = []
+    for module in modules:
+        lessons = firestore_service.get_lessons_by_module(module['id'])
+        all_lessons.extend(lessons)
+    
+    return render_template('modules/index.html', modules=modules, progress=progress, lessons=all_lessons)
 
 @modules_bp.route('/<module_id>')
 @login_required
@@ -32,9 +38,15 @@ def view_module(module_id):
     
     # Check if user took pre-test
     pretest_taken = False
+    pretest_attempt = None
     if pretest:
-        pretest_attempt = firestore_service.get_test_attempt(user_id, pretest['id'], 'pretest')
+        pretest_attempt = firestore_service.get_pretest_attempt_by_module(user_id, module_id)
         pretest_taken = pretest_attempt is not None
+    
+    # Check if user took post-test
+    posttest_attempt = None
+    if posttest:
+        posttest_attempt = firestore_service.get_posttest_attempt_by_module(user_id, module_id)
     
     # Check if all lessons completed
     all_lessons_completed = False
@@ -50,4 +62,6 @@ def view_module(module_id):
                          pretest=pretest,
                          posttest=posttest,
                          pretest_taken=pretest_taken,
+                         pretest_attempt=pretest_attempt,
+                         posttest_attempt=posttest_attempt,
                          all_lessons_completed=all_lessons_completed)

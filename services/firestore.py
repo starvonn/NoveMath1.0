@@ -22,13 +22,23 @@ class FirestoreService:
             # Check if Firebase app is already initialized
             firebase_admin.get_app()
         except ValueError:
-            # Initialize Firebase
-            cred_path = os.getenv('FIREBASE_CREDENTIALS_PATH', 'firebase-credentials.json')
-            if os.path.exists(cred_path):
-                cred = credentials.Certificate(cred_path)
+            # Initialize Firebase — prefer JSON env var (Railway/cloud), fall back to file path
+            cred_json = os.getenv('FIREBASE_CREDENTIALS_JSON')
+            if cred_json:
+                import json
+                cred_dict = json.loads(cred_json)
+                cred = credentials.Certificate(cred_dict)
                 firebase_admin.initialize_app(cred)
             else:
-                raise FileNotFoundError(f"Firebase credentials file not found at {cred_path}")
+                cred_path = os.getenv('FIREBASE_CREDENTIALS_PATH', 'firebase-credentials.json')
+                if os.path.exists(cred_path):
+                    cred = credentials.Certificate(cred_path)
+                    firebase_admin.initialize_app(cred)
+                else:
+                    raise FileNotFoundError(
+                        "Firebase credentials not found. Set FIREBASE_CREDENTIALS_JSON env var "
+                        f"or place the credentials file at '{cred_path}'."
+                    )
         
         self._db = firestore.client()
     
@@ -147,7 +157,7 @@ class FirestoreService:
         self._db.collection('progress').document(user_id).set(progress_data, merge=True)
     
     def mark_lesson_complete(self, user_id, lesson_id):
-        """Mark a lesson as completed"""
+        """Mark a lesson as completed and award XP"""
         progress_ref = self._db.collection('progress').document(user_id)
         
         # Get current progress
@@ -161,6 +171,8 @@ class FirestoreService:
                     'completed_lessons': completed_lessons,
                     'updated_at': datetime.now()
                 })
+                # Award 50 XP for lesson completion
+                self.award_xp(user_id, 50)
         else:
             # Create new progress document
             progress_ref.set({
@@ -169,6 +181,8 @@ class FirestoreService:
                 'created_at': datetime.now(),
                 'updated_at': datetime.now()
             })
+            # Award 50 XP for lesson completion
+            self.award_xp(user_id, 50)
     
     # Quiz operations
     def create_knowledge_check(self, kc_data):
@@ -278,16 +292,35 @@ class FirestoreService:
         return doc_ref.id
     
     def get_test_attempt(self, user_id, test_id, test_type):
-        """Get user's test attempt - simplified to avoid complex index"""
+        """Get user's most recent test attempt"""
         collection = 'pretest_attempts' if test_type == 'pretest' else 'posttest_attempts'
-        
-        # Simple query - just check by user_id and test_id
         docs = self._db.collection(collection)\
             .where(filter=FieldFilter('user_id', '==', user_id))\
             .where(filter=FieldFilter('test_id', '==', test_id))\
             .limit(1)\
             .stream()
-        
+        for doc in docs:
+            return {'id': doc.id, **doc.to_dict()}
+        return None
+
+    def get_pretest_attempt_by_module(self, user_id, module_id):
+        """Get user's most recent pre-test attempt for a module"""
+        docs = self._db.collection('pretest_attempts')\
+            .where(filter=FieldFilter('user_id', '==', user_id))\
+            .where(filter=FieldFilter('module_id', '==', module_id))\
+            .limit(1)\
+            .stream()
+        for doc in docs:
+            return {'id': doc.id, **doc.to_dict()}
+        return None
+
+    def get_posttest_attempt_by_module(self, user_id, module_id):
+        """Get user's most recent post-test attempt for a module"""
+        docs = self._db.collection('posttest_attempts')\
+            .where(filter=FieldFilter('user_id', '==', user_id))\
+            .where(filter=FieldFilter('module_id', '==', module_id))\
+            .limit(1)\
+            .stream()
         for doc in docs:
             return {'id': doc.id, **doc.to_dict()}
         return None
@@ -327,7 +360,7 @@ class FirestoreService:
     
     # Leaderboard operations
     def get_leaderboard(self, leaderboard_type='overall', limit=10):
-        """Get leaderboard"""
+        """Get leaderboard (excludes admin users)"""
         docs = self._db.collection('users')\
             .where(filter=FieldFilter('role', '==', 'student'))\
             .order_by('xp', direction=firestore.Query.DESCENDING)\
@@ -335,8 +368,39 @@ class FirestoreService:
             .stream()
         return [{'id': doc.id, **doc.to_dict()} for doc in docs]
     
+    def get_leaderboard_by_timeframe(self, timeframe='week', limit=10):
+        """Get leaderboard filtered by timeframe (week/month)"""
+        from datetime import datetime, timedelta
+        
+        # Calculate cutoff date
+        if timeframe == 'week':
+            cutoff_date = datetime.now() - timedelta(days=7)
+        elif timeframe == 'month':
+            cutoff_date = datetime.now() - timedelta(days=30)
+        else:
+            cutoff_date = datetime.now() - timedelta(days=365)  # year
+        
+        # Get all students with their activity
+        # Since we don't track weekly/monthly XP separately,
+        # we'll show students who were active in the timeframe, sorted by total XP
+        try:
+            # Try to filter by updated_at field
+            docs = self._db.collection('users')\
+                .where(filter=FieldFilter('role', '==', 'student'))\
+                .where(filter=FieldFilter('updated_at', '>=', cutoff_date))\
+                .order_by('updated_at', direction=firestore.Query.DESCENDING)\
+                .stream()
+            
+            # Get all matching users and sort by XP
+            users = [{'id': doc.id, **doc.to_dict()} for doc in docs]
+            users.sort(key=lambda x: x.get('xp', 0), reverse=True)
+            return users[:limit]
+        except:
+            # If the query fails (e.g., missing index), fall back to overall leaderboard
+            return self.get_leaderboard(limit=limit)
+    
     def get_user_rank(self, user_id):
-        """Get user's rank on leaderboard"""
+        """Get user's rank on leaderboard (excludes admin from counting)"""
         user = self.get_user(user_id)
         if not user:
             return None
@@ -348,6 +412,13 @@ class FirestoreService:
         
         rank = len(list(users_above)) + 1
         return rank
+    
+    def count_users(self):
+        """Count total number of students (excludes admin)"""
+        docs = self._db.collection('users')\
+            .where(filter=FieldFilter('role', '==', 'student'))\
+            .stream()
+        return len(list(docs))
     
     # Badge operations
     def award_badge(self, user_id, badge_data):
@@ -361,7 +432,19 @@ class FirestoreService:
     def get_user_badges(self, user_id):
         """Get user's badges"""
         docs = self._db.collection('badges').where(filter=FieldFilter('user_id', '==', user_id)).stream()
-        return [{'id': doc.id, **doc.to_dict()} for doc in docs]
+        badges = []
+        for doc in docs:
+            badge_data = doc.to_dict()
+            # Map database fields to template fields
+            badges.append({
+                'id': doc.id,
+                'badge_id': badge_data.get('badge_type', ''),
+                'name': badge_data.get('badge_name', ''),
+                'description': badge_data.get('badge_description', ''),
+                'awarded_at': badge_data.get('awarded_at'),
+                'user_id': badge_data.get('user_id')
+            })
+        return badges
     
     def has_badge(self, user_id, badge_type):
         """Check if user already has a specific badge"""

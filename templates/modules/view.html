@@ -545,13 +545,13 @@
                 </a>
             </div>
             <div class="nav-item">
-                <a href="#" class="nav-link">
+                <a href="{{ url_for('user.profile') }}" class="nav-link">
                     <i class="bi bi-person-fill"></i>
                     <span>Profile</span>
                 </a>
             </div>
             <div class="nav-item">
-                <a href="#" class="nav-link">
+                <a href="{{ url_for('user.settings') }}" class="nav-link">
                     <i class="bi bi-gear-fill"></i>
                     <span>Settings</span>
                 </a>
@@ -665,7 +665,7 @@
                                     </div>
                                 </div>
                             </div>
-                            {% if is_unlocked and pretest_taken %}
+                            {% if (is_unlocked and pretest_taken) or is_completed %}
                             <a href="{{ url_for('lessons.view_lesson', lesson_id=lesson.id) }}" class="lesson-action primary">
                                 {% if is_completed %}
                                     <i class="bi bi-arrow-repeat"></i>
@@ -719,26 +719,46 @@
                     <h3>Assessments</h3>
                     <div class="test-card">
                         <h4><i class="bi bi-clipboard-check me-2"></i>Pre-Test</h4>
+                        {% if pretest_attempt %}
+                        <p style="margin-bottom:8px;">✅ <strong>Pre-Test Finished</strong></p>
+                        <div style="background: linear-gradient(135deg, #1e3a8a, #2563eb); color: white; padding: 15px; border-radius: 10px; margin-bottom: 12px;">
+                            <div style="font-size: 2rem; font-weight: 700;">{{ pretest_attempt.score|default(0) }}%</div>
+                            <div style="font-size: 0.9rem; opacity: 0.9;">{{ pretest_attempt.correct|default(0) }}/{{ pretest_attempt.total|default(30) }} correct</div>
+                        </div>
+                        <a href="{{ url_for('quizzes.pretest_review', module_id=module.id) }}" class="btn btn-outline-primary w-100">
+                            <i class="bi bi-eye me-2"></i>View Results
+                        </a>
+                        {% elif pretest %}
                         <p>Test your knowledge before starting</p>
-                        {% if pretest %}
                         <a href="{{ url_for('quizzes.pretest', module_id=module.id) }}" class="btn btn-primary w-100">
                             Take Pre-Test
                         </a>
                         {% else %}
+                        <p>No Pre-Test Available</p>
                         <button class="btn btn-primary w-100" disabled>
-                            No Pre-Test Available
+                            Not Available
                         </button>
                         {% endif %}
                     </div>
                     <div class="test-card" style="border-left-color: {% if all_lessons_completed %}var(--success-green){% else %}var(--gray-300){% endif %}; opacity: {% if all_lessons_completed %}1{% else %}0.6{% endif %};">
                         <h4><i class="bi bi-clipboard-check me-2"></i>Post-Test</h4>
-                        <p>{% if all_lessons_completed %}Complete the module by taking the post-test{% else %}Complete all lessons to unlock{% endif %}</p>
-                        {% if posttest and all_lessons_completed %}
+                        {% if posttest_attempt %}
+                        <p style="margin-bottom:8px;">✅ <strong>Post-Test Finished</strong></p>
+                        <div style="background: linear-gradient(135deg, #16a34a, #059669); color: white; padding: 15px; border-radius: 10px; margin-bottom: 12px;">
+                            <div style="font-size: 2rem; font-weight: 700;">{{ posttest_attempt.score|default(0) }}%</div>
+                            <div style="font-size: 0.9rem; opacity: 0.9;">{{ posttest_attempt.correct|default(0) }}/{{ posttest_attempt.total|default(30) }} correct</div>
+                        </div>
+                        <a href="{{ url_for('quizzes.posttest_review', module_id=module.id) }}" class="btn btn-outline-success w-100">
+                            <i class="bi bi-eye me-2"></i>View Results
+                        </a>
+                        {% elif posttest and all_lessons_completed %}
+                        <p>Complete the module by taking the post-test</p>
                         <a href="{{ url_for('quizzes.posttest', module_id=module.id) }}" class="btn btn-primary w-100" style="background: linear-gradient(135deg, var(--success-green), #059669);">
                             <i class="bi bi-clipboard-check me-2"></i>
                             Take Post-Test
                         </a>
                         {% else %}
+                        <p>{% if all_lessons_completed %}Complete the module by taking the post-test{% else %}Complete all lessons to unlock{% endif %}</p>
                         <button class="btn btn-primary w-100" disabled>
                             <i class="bi bi-lock me-2"></i>
                             Locked

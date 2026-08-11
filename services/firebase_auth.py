@@ -19,10 +19,12 @@ class AuthService:
             )
             
             # Create user document in Firestore
+            # Store a hashed password so verify_user can check it locally
             user_data = {
                 'email': email,
                 'username': username,
                 'role': role,
+                'password': generate_password_hash(password),
                 'xp': 0,
                 'rank': 'Beginner',
                 'level': 1,
@@ -58,32 +60,33 @@ class AuthService:
     
     @staticmethod
     def verify_user(email, password):
-        """Verify user credentials"""
+        """Verify user credentials against the hashed password stored in Firestore"""
         try:
-            # Get user by email
-            user = firebase_auth.get_user_by_email(email)
-            
-            # Get user data from Firestore
-            user_data = firestore_service.get_user(user.uid)
-            
-            if user_data:
-                # Update last login
-                firestore_service.update_user(user.uid, {
-                    'last_login': datetime.now()
-                })
-                
-                return {
-                    'success': True,
-                    'user_id': user.uid,
-                    'user_data': user_data
-                }
-            else:
-                return {'success': False, 'error': 'User data not found'}
-                
-        except firebase_auth.UserNotFoundError:
-            return {'success': False, 'error': 'Invalid email or password'}
+            firestore_user = firestore_service.get_user_by_email(email)
+
+            if not firestore_user:
+                return {'success': False, 'error': 'Invalid email or password'}
+
+            stored_password = firestore_user.get('password')
+            if not stored_password:
+                return {'success': False, 'error': 'Account has no password set. Please contact support.'}
+
+            if not check_password_hash(stored_password, password):
+                return {'success': False, 'error': 'Invalid email or password'}
+
+            # Password correct — update last login
+            firestore_service.update_user(firestore_user['id'], {
+                'last_login': datetime.now()
+            })
+
+            return {
+                'success': True,
+                'user_id': firestore_user['id'],
+                'user_data': firestore_user
+            }
+
         except Exception as e:
-            return {'success': False, 'error': str(e)}
+            return {'success': False, 'error': 'Invalid email or password'}
     
     @staticmethod
     def get_user_by_id(user_id):

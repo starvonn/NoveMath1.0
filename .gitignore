@@ -1,12 +1,16 @@
 # Environment
 .env
+.env.*
+!.env.example
 venv/
 env/
 ENV/
+.venv/
 
-# Firebase Credentials
+# Firebase Credentials — NEVER commit these
 firebase-credentials.json
 *-firebase-adminsdk-*.json
+*-credentials.json
 
 # Python
 __pycache__/
@@ -36,3 +40,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Railway
+.railway/

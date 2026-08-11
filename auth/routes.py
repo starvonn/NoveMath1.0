@@ -1,8 +1,12 @@
-from flask import Blueprint, render_template, request, redirect, url_for, session, flash, jsonify
+from flask import Blueprint, render_template, request, redirect, url_for, session, flash, jsonify, current_app
 from services.firebase_auth import auth_service
 from services.firestore import firestore_service
 import random
 import string
+import smtplib
+import os
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
 from datetime import datetime, timedelta
 
 auth_bp = Blueprint('auth', __name__)
@@ -15,23 +19,93 @@ def generate_otp():
     return ''.join(random.choices(string.digits, k=6))
 
 def send_otp_email(email, otp):
-    """Send OTP via email (using Firebase or SMTP)"""
-    # For now, we'll just print it (in production, send actual email)
-    # You can use SendGrid, AWS SES, or Firebase Cloud Functions
-    print(f"OTP for {email}: {otp}")
-    
-    # Store OTP with expiration (5 minutes)
+    """Send OTP via Gmail SMTP.
+    Falls back to console+flash if email credentials are not configured.
+    """
+    # Always store the OTP first so it is available regardless of delivery
     otp_storage[email] = {
         'otp': otp,
         'expires_at': datetime.now() + timedelta(minutes=5),
         'attempts': 0
     }
-    
-    return True
+
+    mail_username = os.getenv('MAIL_USERNAME', '')
+    mail_password = os.getenv('MAIL_PASSWORD', '')
+    mail_server   = os.getenv('MAIL_SERVER', 'smtp.gmail.com')
+    mail_port     = int(os.getenv('MAIL_PORT', 587))
+    mail_sender   = os.getenv('MAIL_DEFAULT_SENDER', mail_username)
+
+    # --- Dev mode: credentials not set → print & show in flash so you can test ---
+    if not mail_username or mail_username == 'your_gmail@gmail.com' \
+            or not mail_password or mail_password == 'your_16_char_app_password':
+        print(f"\n{'='*50}")
+        print(f"  [DEV] OTP for {email}: {otp}")
+        print(f"{'='*50}\n")
+        # Surface the code in the UI so development is not blocked
+        session['dev_otp_hint'] = f"[Dev mode] Your code: {otp}"
+        return True
+
+    # --- Production: send real email via Gmail SMTP ---
+    try:
+        subject = "NoveMath – Your Verification Code"
+        body_html = f"""
+        <div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;
+                    border:1px solid #e0e0e0;border-radius:8px;overflow:hidden;">
+            <div style="background:#1e3a8a;padding:24px;text-align:center;">
+                <h1 style="color:#ffffff;margin:0;font-size:24px;">NoveMath LMS</h1>
+                <p style="color:#93c5fd;margin:6px 0 0;">Grade 9 Mathematics</p>
+            </div>
+            <div style="padding:32px;">
+                <h2 style="color:#1e3a8a;margin-top:0;">Verification Code</h2>
+                <p style="color:#374151;">Use the code below to complete your sign-in.
+                   It expires in <strong>5 minutes</strong>.</p>
+                <div style="background:#f3f4f6;border-radius:8px;padding:20px;
+                            text-align:center;margin:24px 0;">
+                    <span style="font-size:40px;font-weight:700;letter-spacing:12px;
+                                 color:#1e3a8a;">{otp}</span>
+                </div>
+                <p style="color:#6b7280;font-size:13px;">
+                    If you did not request this code, you can safely ignore this email.
+                </p>
+            </div>
+            <div style="background:#f9fafb;padding:16px;text-align:center;">
+                <p style="color:#9ca3af;font-size:12px;margin:0;">
+                    © 2026 NoveMath LMS · Grade 9 Mathematics
+                </p>
+            </div>
+        </div>
+        """
+
+        msg = MIMEMultipart('alternative')
+        msg['Subject'] = subject
+        msg['From']    = mail_sender
+        msg['To']      = email
+        msg.attach(MIMEText(body_html, 'html'))
+
+        with smtplib.SMTP(mail_server, mail_port) as server:
+            server.ehlo()
+            server.starttls()
+            server.login(mail_username, mail_password)
+            server.sendmail(mail_username, email, msg.as_string())
+
+        print(f"[EMAIL] OTP sent to {email}")
+        return True
+
+    except smtplib.SMTPAuthenticationError:
+        print(f"[EMAIL ERROR] Gmail authentication failed. "
+              f"Make sure you are using an App Password, not your regular password.")
+        print(f"[DEV FALLBACK] OTP for {email}: {otp}")
+        session['dev_otp_hint'] = f"[Email failed – dev fallback] Your code: {otp}"
+        return True   # Still let the user proceed using the fallback
+    except Exception as e:
+        print(f"[EMAIL ERROR] Could not send OTP to {email}: {e}")
+        print(f"[DEV FALLBACK] OTP for {email}: {otp}")
+        session['dev_otp_hint'] = f"[Email failed – dev fallback] Your code: {otp}"
+        return True   # Still let the user proceed using the fallback
 
 @auth_bp.route('/login', methods=['GET', 'POST'])
 def login():
-    """User login with 2FA"""
+    """User login (OTP disabled)"""
     if request.method == 'POST':
         email = request.form.get('email')
         password = request.form.get('password')
@@ -44,21 +118,19 @@ def login():
         result = auth_service.verify_user(email, password)
         
         if result['success']:
-            # Generate and send OTP for login
-            otp = generate_otp()
-            if send_otp_email(email, otp):
-                # Store login data in session temporarily
-                session['pending_login'] = {
-                    'user_id': result['user_id'],
-                    'user_data': result['user_data'],
-                    'timestamp': datetime.now().isoformat()
-                }
-                
-                flash('Verification code sent to your email!', 'info')
-                return redirect(url_for('auth.verify_login'))
+            # Direct login without OTP
+            session['user_id'] = result['user_id']
+            session['user_email'] = result['user_data']['email']
+            session['user_role'] = result['user_data']['role']
+            session['username'] = result['user_data']['username']
+            
+            flash(f"Welcome back, {result['user_data']['username']}!", 'success')
+            
+            # Redirect based on role
+            if result['user_data']['role'] == 'admin':
+                return redirect(url_for('admin.dashboard'))
             else:
-                flash('Failed to send verification code. Please try again.', 'danger')
-                return render_template('auth/login.html')
+                return redirect(url_for('dashboard.index'))
         else:
             flash(result['error'], 'danger')
             return render_template('auth/login.html')
@@ -78,6 +150,11 @@ def verify_login():
     
     login_data = session['pending_login']
     email = login_data['user_data']['email']
+
+    # Show dev OTP hint if email was not delivered
+    dev_hint = session.pop('dev_otp_hint', None)
+    if dev_hint:
+        flash(dev_hint, 'warning')
     
     if request.method == 'POST':
         otp_input = request.form.get('otp', '').strip()
@@ -148,7 +225,7 @@ def resend_login_otp():
 
 @auth_bp.route('/register', methods=['GET', 'POST'])
 def register():
-    """User registration with 2FA"""
+    """User registration with OTP verification"""
     if request.method == 'POST':
         username = request.form.get('username')
         email = request.form.get('email')
@@ -174,7 +251,7 @@ def register():
             flash('Email already registered', 'danger')
             return render_template('auth/register.html')
         
-        # Generate and send OTP
+        # Generate and send OTP for email verification
         otp = generate_otp()
         if send_otp_email(email, otp):
             # Store registration data in session temporarily
@@ -202,6 +279,11 @@ def verify_email():
     
     reg_data = session['pending_registration']
     email = reg_data['email']
+
+    # Show dev OTP hint if email was not delivered
+    dev_hint = session.pop('dev_otp_hint', None)
+    if dev_hint:
+        flash(dev_hint, 'warning')
     
     if request.method == 'POST':
         otp_input = request.form.get('otp', '').strip()

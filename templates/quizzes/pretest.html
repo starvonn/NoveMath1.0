@@ -555,52 +555,12 @@
 </div>
 
 <script>
-// Sample test data (in production, this would come from the server)
+// Load test data from server
 const testData = {
     id: '{{ test.id }}',
     title: '{{ test.title }}',
     module_id: '{{ test.module_id }}',
-    questions: [
-        {
-            id: 1,
-            type: 'multiple_choice',
-            question: 'What is 5 + 3?',
-            options: ['6', '7', '8', '9'],
-            correct_answer: 2,
-            explanation: '5 + 3 = 8. When adding single-digit numbers, count forward from the first number.'
-        },
-        {
-            id: 2,
-            type: 'multiple_choice',
-            question: 'Which of the following is a prime number?',
-            options: ['4', '6', '7', '8'],
-            correct_answer: 2,
-            explanation: '7 is a prime number because it can only be divided by 1 and itself.'
-        },
-        {
-            id: 3,
-            type: 'true_false',
-            question: '10 × 0 = 10',
-            correct_answer: false,
-            explanation: 'Any number multiplied by zero equals zero. Therefore, 10 × 0 = 0, not 10.'
-        },
-        {
-            id: 4,
-            type: 'multiple_choice',
-            question: 'What is the value of x in the equation: x + 5 = 12?',
-            options: ['5', '6', '7', '8'],
-            correct_answer: 2,
-            explanation: 'To solve x + 5 = 12, subtract 5 from both sides: x = 12 - 5 = 7'
-        },
-        {
-            id: 5,
-            type: 'multiple_choice',
-            question: 'What is 20% of 50?',
-            options: ['5', '10', '15', '20'],
-            correct_answer: 1,
-            explanation: '20% of 50 = (20/100) × 50 = 0.2 × 50 = 10'
-        }
-    ]
+    questions: {{ test.questions | tojson | safe }}
 };
 
 let currentQuestionIndex = 0;
@@ -727,10 +687,41 @@ document.getElementById('nextBtn').addEventListener('click', function() {
     if (currentQuestionIndex < testData.questions.length - 1) {
         loadQuestion(currentQuestionIndex + 1);
     } else {
-        // Show review page
-        showReview();
+        // Submit to server
+        submitTest();
     }
 });
+
+function submitTest() {
+    // Disable button to prevent double submission
+    const nextBtn = document.getElementById('nextBtn');
+    nextBtn.disabled = true;
+    nextBtn.innerHTML = '<i class="spinner-border spinner-border-sm me-2"></i>Submitting...';
+
+    // POST to server
+    fetch(`/quizzes/api/pretest/${testData.id}/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answers })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Redirect to review page
+            window.location.href = `/quizzes/pretest/${testData.module_id}/review`;
+        } else {
+            alert('Error submitting test: ' + data.message);
+            nextBtn.disabled = false;
+            nextBtn.innerHTML = '<i class="bi bi-check-circle me-2"></i>Finish Test';
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Network error. Please try again.');
+        nextBtn.disabled = false;
+        nextBtn.innerHTML = '<i class="bi bi-check-circle me-2"></i>Finish Test';
+    });
+}
 
 function showReview() {
     // Calculate score

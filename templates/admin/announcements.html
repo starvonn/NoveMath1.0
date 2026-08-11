@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+
+{% block title %}Announcements - Admin Panel{% endblock %}
+
+{% block body %}
+<div class="dashboard-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <a href="{{ url_for('admin.dashboard') }}" class="sidebar-logo">
+                <i class="bi bi-shield-fill-check"></i>
+                <div class="sidebar-logo-text">
+                    <h3>NoveMath Admin</h3>
+                    <p>Grade 9 Mathematics</p>
+                </div>
+            </a>
+        </div>
+        
+        <nav class="sidebar-nav">
+            <div class="nav-item">
+                <a href="{{ url_for('admin.dashboard') }}" class="nav-link">
+                    <i class="bi bi-house-fill"></i>
+                    <span>Dashboard</span>
+                </a>
+            </div>
+            <div class="nav-item">
+                <a href="{{ url_for('admin.students') }}" class="nav-link">
+                    <i class="bi bi-people-fill"></i>
+                    <span>Students</span>
+                </a>
+            </div>
+            <div class="nav-item">
+                <a href="{{ url_for('admin.test_scores') }}" class="nav-link">
+                    <i class="bi bi-clipboard-data-fill"></i>
+                    <span>Test Scores</span>
+                </a>
+            </div>
+            <div class="nav-item">
+                <a href="{{ url_for('admin.modules') }}" class="nav-link">
+                    <i class="bi bi-book-fill"></i>
+                    <span>Modules</span>
+                </a>
+            </div>
+            <div class="nav-item">
+                <a href="{{ url_for('admin.announcements') }}" class="nav-link active">
+                    <i class="bi bi-megaphone-fill"></i>
+                    <span>Announcements</span>
+                </a>
+            </div>
+            <div class="nav-item">
+                <a href="{{ url_for('auth.logout') }}" class="nav-link">
+                    <i class="bi bi-box-arrow-right"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <div class="top-bar">
+            <div class="welcome-section">
+                <h2><i class="bi bi-megaphone-fill me-2"></i>Announcements</h2>
+                <p>Create and manage announcements for students</p>
+            </div>
+            <div class="user-info">
+                <div class="user-avatar">
+                    {{ user.username[0]|upper }}
+                </div>
+                <div class="user-details">
+                    <h4>{{ user.username }}</h4>
+                    <p>Administrator</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Create Announcement Form -->
+            <div class="col-lg-5 mb-4">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="bi bi-plus-circle me-2"></i>Create New Announcement</h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="POST" action="{{ url_for('admin.create_announcement') }}">
+                            <div class="mb-3">
+                                <label for="title" class="form-label">Title *</label>
+                                <input type="text" class="form-control" id="title" name="title" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="message" class="form-label">Message *</label>
+                                <textarea class="form-control" id="message" name="message" rows="4" required></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label for="type" class="form-label">Type</label>
+                                <select class="form-select" id="type" name="type">
+                                    <option value="info">Info</option>
+                                    <option value="success">Success</option>
+                                    <option value="warning">Warning</option>
+                                    <option value="danger">Important</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-send-fill me-2"></i>Post Announcement
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Announcements List -->
+            <div class="col-lg-7">
+                <div class="card">
+                    <div class="card-header bg-dark text-white">
+                        <h5 class="mb-0"><i class="bi bi-list-ul me-2"></i>Recent Announcements ({{ announcements|length }})</h5>
+                    </div>
+                    <div class="card-body announcements-list">
+                        {% if announcements %}
+                            {% for announcement in announcements %}
+                            <div class="announcement-item alert alert-{{ announcement.type }} alert-dismissible">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h6 class="mb-0">{{ announcement.title }}</h6>
+                                    <small class="text-muted">{{ announcement.created_at.strftime('%b %d, %Y %I:%M %p') }}</small>
+                                </div>
+                                <p class="mb-0">{{ announcement.message }}</p>
+                                <small class="text-muted d-block mt-2">
+                                    <i class="bi bi-person-circle"></i> By {{ announcement.created_by }}
+                                </small>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="text-center py-5">
+                                <i class="bi bi-inbox" style="font-size: 48px; color: var(--gray-400);"></i>
+                                <p class="text-muted mt-3">No announcements yet. Create your first announcement!</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<style>
+/* Reuse dashboard styles */
+.dashboard-wrapper {
+    display: flex;
+    min-height: 100vh;
+    background-color: var(--gray-50);
+}
+
+.sidebar {
+    width: var(--sidebar-width);
+    background: linear-gradient(180deg, var(--dark-blue) 0%, var(--primary-blue) 100%);
+    color: var(--white);
+    position: fixed;
+    height: 100vh;
+    overflow-y: auto;
+    z-index: 1000;
+    box-shadow: var(--shadow-lg);
+}
+
+.sidebar-header {
+    padding: 25px 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sidebar-logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: var(--white);
+}
+
+.sidebar-logo i {
+    font-size: 32px;
+}
+
+.sidebar-logo-text h3 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.sidebar-logo-text p {
+    margin: 0;
+    font-size: 12px;
+    opacity: 0.8;
+}
+
+.sidebar-nav {
+    padding: 20px 0;
+}
+
+.nav-item {
+    margin: 5px 15px;
+}
+
+.nav-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 15px;
+    color: rgba(255, 255, 255, 0.8);
+    text-decoration: none;
+    border-radius: 10px;
+    transition: all 0.3s ease;
+    font-size: 14px;
+}
+
+.nav-link:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: var(--white);
+    transform: translateX(5px);
+}
+
+.nav-link.active {
+    background-color: rgba(255, 255, 255, 0.15);
+    color: var(--white);
+}
+
+.nav-link i {
+    font-size: 20px;
+    width: 24px;
+}
+
+.main-content {
+    flex: 1;
+    margin-left: var(--sidebar-width);
+    padding: 30px;
+}
+
+.top-bar {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 20px 25px;
+    margin-bottom: 30px;
+    box-shadow: var(--shadow);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.welcome-section h2 {
+    margin: 0;
+    font-size: 24px;
+    color: var(--dark-blue);
+}
+
+.welcome-section p {
+    margin: 0;
+    color: var(--gray-500);
+    font-size: 14px;
+}
+
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.user-avatar {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary-blue), var(--purple));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--white);
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.user-details h4 {
+    margin: 0;
+    font-size: 16px;
+    color: var(--dark-blue);
+}
+
+.user-details p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--gray-500);
+}
+
+.card {
+    background: var(--white);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    border: none;
+}
+
+.card-header {
+    border-radius: 12px 12px 0 0 !important;
+    padding: 15px 20px;
+}
+
+.card-body {
+    padding: 20px;
+}
+
+.announcements-list {
+    max-height: 600px;
+    overflow-y: auto;
+}
+
+.announcement-item {
+    margin-bottom: 15px;
+    border-left: 4px solid;
+}
+
+.announcement-item h6 {
+    font-weight: 600;
+}
+
+@media (max-width: 991px) {
+    .sidebar {
+        transform: translateX(-100%);
+        transition: transform 0.3s ease;
+    }
+    
+    .main-content {
+        margin-left: 0;
+    }
+}
+</style>
+{% endblock %}

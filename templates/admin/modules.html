@@ -1,0 +1,430 @@
+{% extends "base.html" %}
+
+{% block title %}Modules - Admin Panel{% endblock %}
+
+{% block body %}
+<div class="dashboard-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <a href="{{ url_for('admin.dashboard') }}" class="sidebar-logo">
+                <i class="bi bi-shield-fill-check"></i>
+                <div class="sidebar-logo-text">
+                    <h3>NoveMath Admin</h3>
+                    <p>Grade 9 Mathematics</p>
+                </div>
+            </a>
+        </div>
+        
+        <nav class="sidebar-nav">
+            <div class="nav-item">
+                <a href="{{ url_for('admin.dashboard') }}" class="nav-link">
+                    <i class="bi bi-house-fill"></i>
+                    <span>Dashboard</span>
+                </a>
+            </div>
+            <div class="nav-item">
+                <a href="{{ url_for('admin.students') }}" class="nav-link">
+                    <i class="bi bi-people-fill"></i>
+                    <span>Students</span>
+                </a>
+            </div>
+            <div class="nav-item">
+                <a href="{{ url_for('admin.test_scores') }}" class="nav-link">
+                    <i class="bi bi-clipboard-data-fill"></i>
+                    <span>Test Scores</span>
+                </a>
+            </div>
+            <div class="nav-item">
+                <a href="{{ url_for('admin.modules') }}" class="nav-link active">
+                    <i class="bi bi-book-fill"></i>
+                    <span>Modules</span>
+                </a>
+            </div>
+            <div class="nav-item">
+                <a href="{{ url_for('admin.announcements') }}" class="nav-link">
+                    <i class="bi bi-megaphone-fill"></i>
+                    <span>Announcements</span>
+                </a>
+            </div>
+            <div class="nav-item">
+                <a href="{{ url_for('auth.logout') }}" class="nav-link">
+                    <i class="bi bi-box-arrow-right"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <!-- Professional Header -->
+        <div class="page-header">
+            <div class="header-left">
+                <h1><i class="bi bi-book-fill me-3"></i>Learning Modules</h1>
+                <p class="text-muted">Module statistics and completion tracking</p>
+            </div>
+            <div class="header-right">
+                <div class="stats-badge">
+                    <i class="bi bi-book"></i>
+                    <span>{{ modules|length }} Modules</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="modules-container">
+            {% for module in modules %}
+            <div class="module-card-enhanced">
+                <div class="module-card-header">
+                    <div class="module-number">{{ module.order }}</div>
+                    <div class="module-title-section">
+                        <h3>{{ module.title }}</h3>
+                        <p class="module-desc">{{ module.description }}</p>
+                    </div>
+                </div>
+                
+                <div class="module-stats-grid">
+                    <div class="stat-box lessons">
+                        <i class="bi bi-journal-text"></i>
+                        <div>
+                            <strong>{{ module.lesson_count }}</strong>
+                            <span>Lessons</span>
+                        </div>
+                    </div>
+                    <div class="stat-box started">
+                        <i class="bi bi-play-circle"></i>
+                        <div>
+                            <strong>{{ module.students_started }}</strong>
+                            <span>Started</span>
+                        </div>
+                    </div>
+                    <div class="stat-box completed">
+                        <i class="bi bi-check-circle-fill"></i>
+                        <div>
+                            <strong>{{ module.students_completed }}</strong>
+                            <span>Completed</span>
+                        </div>
+                    </div>
+                </div>
+                
+                {% if module.students_started > 0 %}
+                <div class="completion-section">
+                    <div class="completion-header">
+                        <span class="completion-label">Completion Rate</span>
+                        <span class="completion-percentage">{{ (module.students_completed / module.students_started * 100)|round|int }}%</span>
+                    </div>
+                    <div class="progress-bar-modern">
+                        <div class="progress-fill" style="width: {{ (module.students_completed / module.students_started * 100)|round }}%"></div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="no-activity">
+                    <i class="bi bi-info-circle"></i>
+                    <span>No students have started this module yet</span>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </main>
+</div>
+
+<style>
+.dashboard-wrapper {
+    display: flex;
+    min-height: 100vh;
+    background-color: #f8f9fa;
+}
+
+.sidebar {
+    width: 260px;
+    background: linear-gradient(180deg, #1e293b 0%, #334155 100%);
+    color: white;
+    position: fixed;
+    height: 100vh;
+    overflow-y: auto;
+    z-index: 1000;
+    box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+}
+
+.sidebar-header {
+    padding: 25px 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sidebar-logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: white;
+}
+
+.sidebar-logo i {
+    font-size: 32px;
+    color: #fbbf24;
+}
+
+.sidebar-logo-text h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.sidebar-logo-text p {
+    margin: 0;
+    font-size: 12px;
+    opacity: 0.8;
+}
+
+.sidebar-nav {
+    padding: 20px 0;
+}
+
+.nav-item {
+    margin: 5px 15px;
+}
+
+.nav-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 15px;
+    color: rgba(255, 255, 255, 0.7);
+    text-decoration: none;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+    font-size: 14px;
+}
+
+.nav-link:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: white;
+}
+
+.nav-link.active {
+    background-color: rgba(255, 255, 255, 0.15);
+    color: white;
+}
+
+.nav-link i {
+    font-size: 18px;
+    width: 20px;
+}
+
+.main-content {
+    flex: 1;
+    margin-left: 260px;
+    padding: 30px;
+}
+
+.page-header {
+    background: white;
+    padding: 25px 30px;
+    border-radius: 12px;
+    margin-bottom: 25px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.header-left h1 {
+    margin: 0 0 5px 0;
+    font-size: 28px;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.header-left p {
+    margin: 0;
+    font-size: 14px;
+}
+
+.stats-badge {
+    background: #f1f5f9;
+    padding: 12px 20px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+}
+
+.stats-badge i {
+    font-size: 20px;
+    color: #3b82f6;
+}
+
+.modules-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+    gap: 25px;
+}
+
+.module-card-enhanced {
+    background: white;
+    border-radius: 12px;
+    padding: 0;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.module-card-enhanced:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+}
+
+.module-card-header {
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    padding: 25px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.module-number {
+    width: 60px;
+    height: 60px;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 700;
+    color: white;
+    flex-shrink: 0;
+}
+
+.module-title-section h3 {
+    margin: 0 0 5px 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: white;
+}
+
+.module-desc {
+    margin: 0;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.9);
+    line-height: 1.4;
+}
+
+.module-stats-grid {
+    padding: 25px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.stat-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 15px;
+    background: #f8fafc;
+    border-radius: 10px;
+}
+
+.stat-box i {
+    font-size: 28px;
+}
+
+.stat-box.lessons i {
+    color: #3b82f6;
+}
+
+.stat-box.started i {
+    color: #f59e0b;
+}
+
+.stat-box.completed i {
+    color: #10b981;
+}
+
+.stat-box strong {
+    display: block;
+    font-size: 22px;
+    font-weight: 700;
+    color: #1e293b;
+    line-height: 1;
+}
+
+.stat-box span {
+    display: block;
+    font-size: 11px;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.completion-section {
+    padding: 25px;
+}
+
+.completion-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.completion-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.completion-percentage {
+    font-size: 20px;
+    font-weight: 700;
+    color: #3b82f6;
+}
+
+.progress-bar-modern {
+    height: 12px;
+    background: #e2e8f0;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 100%);
+    border-radius: 6px;
+    transition: width 0.5s ease;
+}
+
+.no-activity {
+    padding: 25px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: #94a3b8;
+    font-size: 14px;
+}
+
+.no-activity i {
+    font-size: 18px;
+}
+
+@media (max-width: 991px) {
+    .sidebar {
+        transform: translateX(-100%);
+    }
+    
+    .main-content {
+        margin-left: 0;
+    }
+    
+    .modules-container {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+{% endblock %}

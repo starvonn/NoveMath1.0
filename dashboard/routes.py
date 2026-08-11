@@ -21,6 +21,12 @@ def index():
     # Get modules
     modules = firestore_service.get_all_modules()
     
+    # Get all lessons for progress calculation
+    all_lessons = []
+    for module in modules:
+        lessons = firestore_service.get_lessons_by_module(module['id'])
+        all_lessons.extend(lessons)
+    
     # Get recent announcements
     announcements = firestore_service.get_announcements(limit=5)
     
@@ -48,6 +54,7 @@ def index():
         'user': user_data,
         'progress': progress,
         'modules': modules,
+        'lessons': all_lessons,
         'announcements': announcements,
         'badges': badges[:6],  # Show recent 6 badges
         'leaderboard': leaderboard,

@@ -190,34 +190,43 @@ def save_pretest_answer(test_id):
 @quizzes_bp.route('/api/pretest/<test_id>/submit', methods=['POST'])
 @login_required
 def submit_pretest(test_id):
-    """Submit pre-test and calculate score"""
+    """Submit pre-test and calculate score.
+    The pre-test is MANDATORY and diagnostic — the attempt is always saved
+    and the student always proceeds, regardless of score.
+    """
     user_id = session.get('user_id')
     data = request.json
-    
+
     try:
-        # Get test questions
         test = firestore_service.get_pretest_by_id(test_id)
         if not test:
             return jsonify({'success': False, 'message': 'Test not found'}), 404
-        
-        # Calculate score
+
+        # ── Score calculation ───────────────────────────────────────────────
         answers = data.get('answers', [])
         correct = 0
         total = len(test['questions'])
-        
+
         for i, question in enumerate(test['questions']):
             if i < len(answers):
                 user_answer = answers[i].get('answer')
-                if question['type'] == 'true_false':
-                    if user_answer == question['correct_answer']:
+                correct_ans = question.get('correct_answer')
+                if question.get('type') == 'true_false':
+                    if user_answer == correct_ans:
                         correct += 1
-                else:  # multiple_choice
-                    if user_answer == question['correct_answer']:
-                        correct += 1
-        
+                else:   # multiple_choice
+                    # correct_answer may be stored as int index or string label
+                    try:
+                        if int(user_answer) == int(correct_ans):
+                            correct += 1
+                    except (TypeError, ValueError):
+                        if user_answer == correct_ans:
+                            correct += 1
+
         percentage = round((correct / total) * 100) if total > 0 else 0
-        
-        # Save attempt
+        passed = percentage >= test.get('passing_score', 60)
+
+        # ── Always save attempt (pass or fail — it's a pre-test) ────────────
         attempt_data = {
             'user_id': user_id,
             'test_id': test_id,
@@ -227,38 +236,100 @@ def submit_pretest(test_id):
             'score': percentage,
             'correct': correct,
             'total': total,
-            'completed_at': datetime.utcnow()
+            'passed': passed,
+            'completed_at': datetime.utcnow(),
         }
-        firestore_service.save_test_attempt(attempt_data)
-        
-        # Update streak for meaningful learning activity
-        firestore_service.record_learning_activity(user_id, 'pretest')
-        
-        # Award pre-test badges
+        attempt_id = firestore_service.save_test_attempt(attempt_data)
+
+        # ── Streak — counts as a meaningful activity regardless of score ────
+        new_streak = firestore_service.record_learning_activity(user_id, 'pretest')
+
+        # ── Badges ──────────────────────────────────────────────────────────
         from utils.helpers import get_badge_info
-        
-        # Completion badge
-        badge_info = get_badge_info('pretest_complete')
-        firestore_service.check_and_award_badge(user_id, 'pretest_complete', badge_info['name'], badge_info['description'])
-        
-        # High score badge (80%+)
+
+        # Completion badge — awarded to everyone who finishes the pre-test
+        bi = get_badge_info('pretest_complete')
+        firestore_service.check_and_award_badge(
+            user_id, 'pretest_complete', bi['name'], bi['description'])
+
         if percentage >= 80:
-            badge_info = get_badge_info('pretest_high_score')
-            firestore_service.check_and_award_badge(user_id, 'pretest_high_score', badge_info['name'], badge_info['description'])
-        
-        # Perfect score badge
+            bi = get_badge_info('pretest_high_score')
+            firestore_service.check_and_award_badge(
+                user_id, 'pretest_high_score', bi['name'], bi['description'])
+
         if percentage == 100:
-            badge_info = get_badge_info('pretest_perfect')
-            firestore_service.check_and_award_badge(user_id, 'pretest_perfect', badge_info['name'], badge_info['description'])
-        
+            bi = get_badge_info('pretest_perfect')
+            firestore_service.check_and_award_badge(
+                user_id, 'pretest_perfect', bi['name'], bi['description'])
+
+        # Streak badges
+        for days, key in [(3, 'streak_3'), (7, 'streak_7'),
+                          (14, 'streak_14'), (30, 'streak_30')]:
+            if new_streak >= days:
+                bi = get_badge_info(key)
+                firestore_service.check_and_award_badge(
+                    user_id, key, bi['name'], bi['description'])
+
         return jsonify({
             'success': True,
             'score': percentage,
             'correct': correct,
-            'total': total
+            'total': total,
+            'passed': passed,          # informational only — student always proceeds
+            'attempt_id': attempt_id,
         })
+
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 500
+
+@quizzes_bp.route('/pretest/<module_id>/review')
+@login_required
+def pretest_review(module_id):
+    """Review pre-test results — always accessible after submission."""
+    user_id = session.get('user_id')
+
+    # Load the pre-test definition
+    test = firestore_service.get_pretest(module_id)
+    if not test:
+        from flask import abort
+        abort(404)
+
+    # Load the student's attempt
+    attempt = firestore_service.get_pretest_attempt_by_module(user_id, module_id)
+    if not attempt:
+        from flask import flash, redirect, url_for
+        flash('You have not taken the pre-test yet.', 'warning')
+        return redirect(url_for('quizzes.pretest', module_id=module_id))
+
+    # Build a per-question review list
+    questions = test.get('questions', [])
+    student_answers = attempt.get('answers', [])
+    review = []
+    for i, q in enumerate(questions):
+        student_ans = student_answers[i].get('answer') if i < len(student_answers) else None
+        correct_ans = q.get('correct_answer')
+        try:
+            is_correct = int(student_ans) == int(correct_ans)
+        except (TypeError, ValueError):
+            is_correct = student_ans == correct_ans
+        review.append({
+            'number': i + 1,
+            'question': q.get('question'),
+            'options': q.get('options', []),
+            'student_answer': student_ans,
+            'correct_answer': correct_ans,
+            'is_correct': is_correct,
+            'explanation': q.get('explanation', ''),
+        })
+
+    return render_template(
+        'quizzes/pretest_review.html',
+        test=test,
+        attempt=attempt,
+        review=review,
+        module_id=module_id,
+    )
+
 
 @quizzes_bp.route('/posttest/<module_id>')
 @login_required
@@ -269,6 +340,61 @@ def posttest(module_id):
         return render_template('errors/404.html'), 404
     
     return render_template('quizzes/posttest.html', test=test)
+
+
+@quizzes_bp.route('/posttest/<module_id>/review')
+@login_required
+def posttest_review(module_id):
+    """Review post-test results with full answer key and pre/post comparison."""
+    user_id = session.get('user_id')
+
+    # Load the post-test definition
+    test = firestore_service.get_posttest(module_id)
+    if not test:
+        from flask import abort
+        abort(404)
+
+    # Load the student's post-test attempt
+    attempt = firestore_service.get_posttest_attempt_by_module(user_id, module_id)
+    if not attempt:
+        from flask import flash, redirect, url_for
+        flash('You have not taken the post-test yet.', 'warning')
+        return redirect(url_for('quizzes.posttest', module_id=module_id))
+
+    # Load pre-test score for comparison
+    pretest_attempt = firestore_service.get_pretest_attempt_by_module(user_id, module_id)
+    pretest_score = pretest_attempt.get('score') if pretest_attempt else None
+
+    # Build a per-question review list (WITH CORRECT ANSWERS)
+    questions = test.get('questions', [])
+    student_answers = attempt.get('answers', [])
+    review = []
+    for i, q in enumerate(questions):
+        student_ans = student_answers[i].get('answer') if i < len(student_answers) else None
+        correct_ans = q.get('correct_answer')
+        try:
+            is_correct = int(student_ans) == int(correct_ans)
+        except (TypeError, ValueError):
+            is_correct = student_ans == correct_ans
+        review.append({
+            'number': i + 1,
+            'question': q.get('question'),
+            'options': q.get('options', []),
+            'student_answer': student_ans,
+            'correct_answer': correct_ans,
+            'is_correct': is_correct,
+            'explanation': q.get('explanation', ''),
+        })
+
+    return render_template(
+        'quizzes/posttest_review.html',
+        test=test,
+        attempt=attempt,
+        review=review,
+        module_id=module_id,
+        pretest_score=pretest_score,
+    )
+
 
 @quizzes_bp.route('/api/posttest/<test_id>/save-answer', methods=['POST'])
 @login_required
@@ -286,34 +412,39 @@ def save_posttest_answer(test_id):
 @quizzes_bp.route('/api/posttest/<test_id>/submit', methods=['POST'])
 @login_required
 def submit_posttest(test_id):
-    """Submit post-test and calculate score"""
+    """Submit post-test and calculate score. Awards badges and compares with pre-test."""
     user_id = session.get('user_id')
     data = request.json
-    
+
     try:
-        # Get test questions
         test = firestore_service.get_posttest_by_id(test_id)
         if not test:
             return jsonify({'success': False, 'message': 'Test not found'}), 404
-        
-        # Calculate score
+
+        # ── Score calculation ───────────────────────────────────────────────
         answers = data.get('answers', [])
         correct = 0
         total = len(test['questions'])
-        
+
         for i, question in enumerate(test['questions']):
             if i < len(answers):
                 user_answer = answers[i].get('answer')
-                if question['type'] == 'true_false':
-                    if user_answer == question['correct_answer']:
+                correct_ans = question.get('correct_answer')
+                if question.get('type') == 'true_false':
+                    if user_answer == correct_ans:
                         correct += 1
-                else:  # multiple_choice
-                    if user_answer == question['correct_answer']:
-                        correct += 1
-        
+                else:   # multiple_choice
+                    try:
+                        if int(user_answer) == int(correct_ans):
+                            correct += 1
+                    except (TypeError, ValueError):
+                        if user_answer == correct_ans:
+                            correct += 1
+
         percentage = round((correct / total) * 100) if total > 0 else 0
-        
-        # Save attempt
+        passed = percentage >= test.get('passing_score', 60)
+
+        # ── Save attempt ────────────────────────────────────────────────────
         attempt_data = {
             'user_id': user_id,
             'test_id': test_id,
@@ -323,35 +454,47 @@ def submit_posttest(test_id):
             'score': percentage,
             'correct': correct,
             'total': total,
-            'completed_at': datetime.utcnow()
+            'passed': passed,
+            'completed_at': datetime.utcnow(),
         }
-        firestore_service.save_test_attempt(attempt_data)
-        
-        # Update streak for meaningful learning activity
-        firestore_service.record_learning_activity(user_id, 'posttest')
-        
-        # Award post-test badges
+        attempt_id = firestore_service.save_test_attempt(attempt_data)
+
+        # ── Streak ──────────────────────────────────────────────────────────
+        new_streak = firestore_service.record_learning_activity(user_id, 'posttest')
+
+        # ── Badges ──────────────────────────────────────────────────────────
         from utils.helpers import get_badge_info
-        
-        # Completion badge
-        badge_info = get_badge_info('posttest_complete')
-        firestore_service.check_and_award_badge(user_id, 'posttest_complete', badge_info['name'], badge_info['description'])
-        
-        # High score badge (80%+)
+
+        bi = get_badge_info('posttest_complete')
+        firestore_service.check_and_award_badge(
+            user_id, 'posttest_complete', bi['name'], bi['description'])
+
         if percentage >= 80:
-            badge_info = get_badge_info('posttest_high_score')
-            firestore_service.check_and_award_badge(user_id, 'posttest_high_score', badge_info['name'], badge_info['description'])
-        
-        # Perfect score badge
+            bi = get_badge_info('posttest_high_score')
+            firestore_service.check_and_award_badge(
+                user_id, 'posttest_high_score', bi['name'], bi['description'])
+
         if percentage == 100:
-            badge_info = get_badge_info('posttest_perfect')
-            firestore_service.check_and_award_badge(user_id, 'posttest_perfect', badge_info['name'], badge_info['description'])
-        
+            bi = get_badge_info('posttest_perfect')
+            firestore_service.check_and_award_badge(
+                user_id, 'posttest_perfect', bi['name'], bi['description'])
+
+        # Streak badges
+        for days, key in [(3, 'streak_3'), (7, 'streak_7'),
+                          (14, 'streak_14'), (30, 'streak_30')]:
+            if new_streak >= days:
+                bi = get_badge_info(key)
+                firestore_service.check_and_award_badge(
+                    user_id, key, bi['name'], bi['description'])
+
         return jsonify({
             'success': True,
             'score': percentage,
             'correct': correct,
-            'total': total
+            'total': total,
+            'passed': passed,
+            'attempt_id': attempt_id,
         })
+
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 500

@@ -392,13 +392,13 @@
                 </a>
             </div>
             <div class="nav-item">
-                <a href="#" class="nav-link">
+                <a href="{{ url_for('user.profile') }}" class="nav-link">
                     <i class="bi bi-person-fill"></i>
                     <span>Profile</span>
                 </a>
             </div>
             <div class="nav-item">
-                <a href="#" class="nav-link">
+                <a href="{{ url_for('user.settings') }}" class="nav-link">
                     <i class="bi bi-gear-fill"></i>
                     <span>Settings</span>
                 </a>
@@ -422,6 +422,16 @@
         {% if modules %}
         <div class="modules-grid">
             {% for module in modules %}
+            {% set module_lessons = [] %}
+            {% for lesson in lessons if lesson.module_id == module.id %}
+                {% set _ = module_lessons.append(lesson) %}
+            {% endfor %}
+            {% set completed_lessons = progress.get('completed_lessons', []) if progress else [] %}
+            {% set total_lessons = module_lessons|length %}
+            {% set completed_count = module_lessons|selectattr('id', 'in', completed_lessons)|list|length %}
+            {% set progress_percent = ((completed_count / total_lessons) * 100)|round|int if total_lessons > 0 else 0 %}
+            {% set module_status = 'completed' if progress_percent == 100 else ('in-progress' if progress_percent > 0 else 'not-started') %}
+            
             <div class="module-card">
                 <div class="module-header">
                     <div class="module-number">{{ loop.index }}</div>
@@ -430,9 +440,9 @@
                 </div>
                 
                 <div class="module-body">
-                    <div class="module-status not-started">
-                        <i class="bi bi-circle-fill"></i>
-                        <span>Not Started</span>
+                    <div class="module-status {{ module_status }}">
+                        <i class="bi bi-{% if module_status == 'completed' %}check-circle-fill{% elif module_status == 'in-progress' %}arrow-clockwise{% else %}circle-fill{% endif %}"></i>
+                        <span>{% if module_status == 'completed' %}Completed{% elif module_status == 'in-progress' %}In Progress{% else %}Not Started{% endif %}</span>
                     </div>
                     
                     <p class="module-description">
@@ -442,32 +452,32 @@
                     <div class="module-meta">
                         <div class="meta-item">
                             <i class="bi bi-book"></i>
-                            <span>8 Lessons</span>
+                            <span>{{ total_lessons }} Lessons</span>
                         </div>
                         <div class="meta-item">
                             <i class="bi bi-clock"></i>
-                            <span>~4 hours</span>
+                            <span>~{{ module.estimated_hours|default(4) }} hours</span>
                         </div>
                         <div class="meta-item">
                             <i class="bi bi-lightning-fill"></i>
-                            <span>200 XP</span>
+                            <span>{{ module.xp_reward|default(200) }} XP</span>
                         </div>
                     </div>
                     
                     <div class="module-progress">
                         <div class="progress-header">
                             <span class="progress-label">Your Progress</span>
-                            <span class="progress-percentage">0%</span>
+                            <span class="progress-percentage">{{ progress_percent }}%</span>
                         </div>
                         <div class="progress">
-                            <div class="progress-bar" style="width: 0%"></div>
+                            <div class="progress-bar" style="width: {{ progress_percent }}%"></div>
                         </div>
                     </div>
                     
                     <div class="module-actions">
                         <a href="{{ url_for('modules.view_module', module_id=module.id) }}" class="btn btn-primary">
-                            <i class="bi bi-play-circle-fill"></i>
-                            Start Module
+                            <i class="bi bi-{% if module_status == 'completed' %}check-circle-fill{% elif module_status == 'in-progress' %}play-circle-fill{% else %}play-circle-fill{% endif %}"></i>
+                            {% if module_status == 'completed' %}Review Module{% elif module_status == 'in-progress' %}Continue{% else %}Start Module{% endif %}
                         </a>
                         <a href="{{ url_for('modules.view_module', module_id=module.id) }}" class="btn btn-outline">
                             <i class="bi bi-info-circle"></i>

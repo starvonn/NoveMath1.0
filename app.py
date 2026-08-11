@@ -3,12 +3,23 @@ from flask import Flask, render_template, redirect, url_for, flash
 from flask_cors import CORS
 from config import config
 
-def create_app(config_name='default'):
+def create_app(config_name=None):
     """Application factory"""
     app = Flask(__name__)
-    
+
+    # Resolve config: explicit arg > FLASK_ENV env var > default 'development'
+    if config_name is None:
+        config_name = os.getenv('FLASK_ENV', 'development')
+    if config_name not in config:
+        config_name = 'development'
+
     # Load configuration
     app.config.from_object(config[config_name])
+
+    # Call init_app hook if the config class defines one
+    cfg_obj = config[config_name]
+    if hasattr(cfg_obj, 'init_app'):
+        cfg_obj.init_app(app)
     
     # Enable CORS
     CORS(app)
@@ -68,6 +79,13 @@ def create_app(config_name='default'):
     
     return app
 
+# Module-level app instance so `flask run` and gunicorn's `app:app` both work.
+# create_app() reads FLASK_ENV automatically (defaults to 'development' locally).
+app = create_app()
+
 if __name__ == '__main__':
-    app = create_app(os.getenv('FLASK_ENV', 'development'))
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    port = int(os.getenv('PORT', 5000))
+    debug = os.getenv('FLASK_ENV', 'development') == 'development'
+    app.run(host='0.0.0.0', port=port, debug=debug)
+
+

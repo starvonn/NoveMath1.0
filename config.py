@@ -60,6 +60,18 @@ class ProductionConfig(Config):
     DEBUG = False
     TESTING = False
 
+    @classmethod
+    def init_app(cls, app):
+        Config.init_app(app) if hasattr(Config, 'init_app') else None
+        # Warn loudly if the default dev secret key slips into production
+        if app.config['SECRET_KEY'] == 'dev-secret-key-change-in-production':
+            import warnings
+            warnings.warn(
+                "SECRET_KEY is using the insecure default. "
+                "Set the SECRET_KEY environment variable in Railway.",
+                stacklevel=2,
+            )
+
 class TestingConfig(Config):
     """Testing configuration"""
     DEBUG = True

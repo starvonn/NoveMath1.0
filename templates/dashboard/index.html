@@ -619,13 +619,13 @@
                 </a>
             </div>
             <div class="nav-item">
-                <a href="#" class="nav-link">
+                <a href="{{ url_for('user.profile') }}" class="nav-link">
                     <i class="bi bi-person-fill"></i>
                     <span>Profile</span>
                 </a>
             </div>
             <div class="nav-item">
-                <a href="#" class="nav-link">
+                <a href="{{ url_for('user.settings') }}" class="nav-link">
                     <i class="bi bi-gear-fill"></i>
                     <span>Settings</span>
                 </a>
@@ -738,6 +738,16 @@
                 
                 {% if modules %}
                     {% for module in modules[:3] %}
+                    {% set module_lessons = [] %}
+                    {% for lesson in lessons if lesson.module_id == module.id %}
+                        {% set _ = module_lessons.append(lesson) %}
+                    {% endfor %}
+                    {% set completed_lessons = progress.get('completed_lessons', []) if progress else [] %}
+                    {% set total_lessons = module_lessons|length %}
+                    {% set completed_count = module_lessons|selectattr('id', 'in', completed_lessons)|list|length %}
+                    {% set progress_percent = ((completed_count / total_lessons) * 100)|round|int if total_lessons > 0 else 0 %}
+                    {% set is_completed = progress_percent == 100 %}
+                    
                     <div class="module-card">
                         <div class="module-header">
                             <h4 class="module-title">{{ module.title }}</h4>
@@ -747,18 +757,26 @@
                             {{ module.description|default('Learn fundamental mathematics concepts') }}
                         </p>
                         <div class="module-progress">
-                            <p class="module-progress-text">Progress: 0%</p>
+                            <p class="module-progress-text">Progress: {{ progress_percent }}%</p>
                             <div class="progress" style="height: 8px;">
-                                <div class="progress-bar" style="width: 0%"></div>
+                                <div class="progress-bar" style="width: {{ progress_percent }}%"></div>
                             </div>
                         </div>
                         <div class="module-actions">
                             <a href="{{ url_for('modules.view_module', module_id=module.id) }}" 
                                class="btn btn-primary btn-sm">
-                                <i class="bi bi-play-fill me-1"></i>
-                                Start Learning
+                                {% if is_completed %}
+                                    <i class="bi bi-check-circle-fill me-1"></i>
+                                    Review Module
+                                {% elif progress_percent > 0 %}
+                                    <i class="bi bi-play-fill me-1"></i>
+                                    Continue Learning
+                                {% else %}
+                                    <i class="bi bi-play-fill me-1"></i>
+                                    Start Learning
+                                {% endif %}
                             </a>
-                            <a href="#" class="btn btn-outline-primary btn-sm">
+                            <a href="{{ url_for('modules.view_module', module_id=module.id) }}" class="btn btn-outline-primary btn-sm">
                                 <i class="bi bi-info-circle me-1"></i>
                                 Details
                             </a>
@@ -846,9 +864,36 @@
                     {% if badges %}
                     <div class="badges-grid">
                         {% for badge in badges %}
-                        <div class="badge-item">
-                            <div class="badge-icon">{{ badge.badge_type|default('🏆') }}</div>
-                            <p class="badge-name">{{ badge.badge_name|default('Badge') }}</p>
+                        {% set badge_icons = {
+                            'first_lesson': '📚',
+                            'pretest_complete': '📝',
+                            'pretest_high_score': '⭐',
+                            'pretest_perfect': '💯',
+                            'posttest_complete': '✅',
+                            'posttest_high_score': '🌟',
+                            'posttest_perfect': '🏆',
+                            'kc_complete': '✓',
+                            'kc_high_score': '⚡',
+                            'kc_perfect': '💎',
+                            'lesson_speed': '⚡',
+                            'all_lessons': '📖',
+                            'module_complete': '🎓',
+                            'module_speed': '🚀',
+                            'all_modules': '👑',
+                            'streak_3': '🔥',
+                            'streak_7': '🔥🔥',
+                            'streak_14': '🔥🔥🔥',
+                            'streak_30': '💪',
+                            'xp_50': '⚡',
+                            'xp_100': '💫',
+                            'xp_150': '✨',
+                            'master': '👨‍🎓'
+                        } %}
+                        <div class="badge-item" 
+                             data-bs-toggle="tooltip" 
+                             title="{{ badge.description }}">
+                            <div class="badge-icon">{{ badge_icons.get(badge.badge_id, '🏆') }}</div>
+                            <p class="badge-name">{{ badge.name }}</p>
                         </div>
                         {% endfor %}
                     </div>
@@ -890,4 +935,14 @@
         </div>
     </main>
 </div>
+
+<script>
+// Initialize Bootstrap tooltips
+document.addEventListener('DOMContentLoaded', function() {
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+</script>
 {% endblock %}

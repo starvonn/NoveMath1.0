@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+
+{% block title %}Student Details - {{ student.username }} - Admin{% endblock %}
+
+{% block body %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Admin Sidebar -->
+        {% include 'admin/_sidebar.html' %}
+
+        <!-- Main Content -->
+        <main class="col-md-10 ms-sm-auto px-md-4">
+            <div class="pt-3 pb-2 mb-3 border-bottom">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h1 class="h2">
+                        <i class="bi bi-person-circle me-2"></i>Student Profile
+                    </h1>
+                    <a href="{{ url_for('admin.students') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left"></i> Back to Students
+                    </a>
+                </div>
+            </div>
+
+            <!-- Student Info Card -->
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="card shadow">
+                        <div class="card-body text-center">
+                            <div class="student-avatar-large mb-3">
+                                {{ student.username[:1].upper() }}
+                            </div>
+                            <h4>{{ student.username }}</h4>
+                            <p class="text-muted">{{ student.email }}</p>
+                            
+                            <div class="mt-3">
+                                <span class="badge bg-{{ rank_info.color }} p-2 mb-2" style="font-size: 1rem;">
+                                    {{ rank_info.rank }}
+                                </span>
+                            </div>
+                            
+                            <hr>
+                            
+                            <div class="stats-grid">
+                                <div class="stat-item">
+                                    <i class="bi bi-lightning-fill text-warning" style="font-size: 1.5rem;"></i>
+                                    <div>
+                                        <strong>{{ student.xp|default(0) }}</strong>
+                                        <p class="text-muted mb-0 small">Total XP</p>
+                                    </div>
+                                </div>
+                                <div class="stat-item">
+                                    <i class="bi bi-fire text-danger" style="font-size: 1.5rem;"></i>
+                                    <div>
+                                        <strong>{{ student.streak|default(0) }}</strong>
+                                        <p class="text-muted mb-0 small">Day Streak</p>
+                                    </div>
+                                </div>
+                                <div class="stat-item">
+                                    <i class="bi bi-award-fill text-info" style="font-size: 1.5rem;"></i>
+                                    <div>
+                                        <strong>{{ badges|length }}</strong>
+                                        <p class="text-muted mb-0 small">Badges Earned</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <hr>
+                            
+                            <div class="text-start">
+                                <p class="mb-2">
+                                    <i class="bi bi-calendar-check me-2"></i>
+                                    <strong>Joined:</strong> 
+                                    {% if student.created_at %}
+                                        {{ student.created_at.strftime('%b %d, %Y') }}
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </p>
+                                <p class="mb-0">
+                                    <i class="bi bi-clock me-2"></i>
+                                    <strong>Last Login:</strong>
+                                    {% if student.last_login %}
+                                        {{ student.last_login.strftime('%b %d, %Y %I:%M %p') }}
+                                    {% else %}
+                                        Never
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-8">
+                    <!-- Module Progress -->
+                    <div class="card shadow mb-4">
+                        <div class="card-header py-3">
+                            <h6 class="m-0 font-weight-bold text-primary">
+                                <i class="bi bi-graph-up me-2"></i>Module Progress & Test Scores
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            {% if module_progress %}
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Module</th>
+                                            <th>Progress</th>
+                                            <th>Pre-Test</th>
+                                            <th>Post-Test</th>
+                                            <th>Improvement</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for item in module_progress %}
+                                        <tr>
+                                            <td>
+                                                <strong>{{ item.module.title }}</strong><br>
+                                                <small class="text-muted">
+                                                    {{ item.lessons_completed }}/{{ item.total_lessons }} lessons
+                                                </small>
+                                            </td>
+                                            <td>
+                                                <div class="progress" style="height: 25px;">
+                                                    <div class="progress-bar bg-success" 
+                                                         style="width: {{ item.progress }}%"
+                                                         role="progressbar">
+                                                        {{ item.progress }}%
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                {% if item.pretest_score is not none %}
+                                                    <span class="badge bg-{% if item.pretest_score >= 80 %}success{% elif item.pretest_score >= 60 %}warning{% else %}danger{% endif %}">
+                                                        {{ item.pretest_score }}%
+                                                    </span>
+                                                    <br>
+                                                    <small class="text-muted">
+                                                        {% if item.pretest_date %}
+                                                            {{ item.pretest_date.strftime('%b %d') }}
+                                                        {% endif %}
+                                                    </small>
+                                                {% else %}
+                                                    <span class="text-muted">Not taken</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if item.posttest_score is not none %}
+                                                    <span class="badge bg-{% if item.posttest_score >= 80 %}success{% elif item.posttest_score >= 60 %}warning{% else %}danger{% endif %}">
+                                                        {{ item.posttest_score }}%
+                                                    </span>
+                                                    <br>
+                                                    <small class="text-muted">
+                                                        {% if item.posttest_date %}
+                                                            {{ item.posttest_date.strftime('%b %d') }}
+                                                        {% endif %}
+                                                    </small>
+                                                {% else %}
+                                                    <span class="text-muted">Not taken</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if item.pretest_score is not none and item.posttest_score is not none %}
+                                                    {% set improvement = item.posttest_score - item.pretest_score %}
+                                                    <span class="badge bg-{% if improvement > 0 %}success{% elif improvement < 0 %}danger{% else %}secondary{% endif %}">
+                                                        {% if improvement > 0 %}+{% endif %}{{ improvement }}%
+                                                    </span>
+                                                {% else %}
+                                                    <span class="text-muted">-</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% else %}
+                            <p class="text-muted text-center py-3">No module progress yet</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Badges -->
+                    <div class="card shadow">
+                        <div class="card-header py-3">
+                            <h6 class="m-0 font-weight-bold text-primary">
+                                <i class="bi bi-award-fill me-2"></i>Badges Earned ({{ badges|length }})
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            {% if badges %}
+                            <div class="row">
+                                {% set badge_icons = {
+                                    'first_lesson': '📚',
+                                    'pretest_complete': '📝',
+                                    'pretest_high_score': '⭐',
+                                    'pretest_perfect': '💯',
+                                    'posttest_complete': '✅',
+                                    'posttest_high_score': '🌟',
+                                    'posttest_perfect': '🏆',
+                                    'kc_complete': '✓',
+                                    'kc_high_score': '⚡',
+                                    'kc_perfect': '💎',
+                                    'lesson_speed': '⚡',
+                                    'all_lessons': '📖',
+                                    'module_complete': '🎓',
+                                    'module_speed': '🚀',
+                                    'all_modules': '👑',
+                                    'streak_3': '🔥',
+                                    'streak_7': '🔥🔥',
+                                    'streak_14': '🔥🔥🔥',
+                                    'streak_30': '💪',
+                                    'xp_50': '⚡',
+                                    'xp_100': '💫',
+                                    'xp_150': '✨',
+                                    'master': '👨‍🎓'
+                                } %}
+                                {% for badge in badges %}
+                                <div class="col-md-3 col-6 mb-3">
+                                    <div class="badge-card text-center p-3">
+                                        <div class="badge-icon-large mb-2">
+                                            {{ badge_icons.get(badge.badge_id, '🏆') }}
+                                        </div>
+                                        <strong>{{ badge.name }}</strong>
+                                        <p class="text-muted small mb-0">{{ badge.description }}</p>
+                                        <small class="text-muted">
+                                            {% if badge.awarded_at %}
+                                                {{ badge.awarded_at.strftime('%b %d, %Y') }}
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% else %}
+                            <p class="text-muted text-center py-3">No badges earned yet</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<style>
+.student-avatar-large {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    font-weight: 700;
+    margin: 0 auto;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 15px;
+    margin: 20px 0;
+}
+
+.stat-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 10px;
+}
+
+.badge-card {
+    background: #f8f9fa;
+    border-radius: 10px;
+    transition: transform 0.3s ease;
+}
+
+.badge-card:hover {
+    transform: translateY(-5px);
+}
+
+.badge-icon-large {
+    font-size: 3rem;
+}
+</style>
+{% endblock %}

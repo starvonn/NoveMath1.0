@@ -1,0 +1,812 @@
+{% extends "base.html" %}
+
+{% block title %}Post-Test - {{ test.title }} - NoveMath LMS{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<style>
+.test-wrapper {
+    min-height: 100vh;
+    background: linear-gradient(135deg, var(--gray-50) 0%, var(--light-blue) 100%);
+    padding: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.test-container {
+    max-width: 900px;
+    width: 100%;
+}
+
+/* Test Header */
+.test-header {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 25px 30px;
+    margin-bottom: 25px;
+    box-shadow: var(--shadow);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.test-info h1 {
+    font-size: 24px;
+    color: var(--dark-blue);
+    margin: 0 0 8px 0;
+}
+
+.test-info p {
+    color: var(--gray-600);
+    font-size: 14px;
+    margin: 0;
+}
+
+.test-progress {
+    text-align: right;
+}
+
+.progress-text {
+    font-size: 14px;
+    color: var(--gray-600);
+    margin-bottom: 8px;
+}
+
+.progress-circle {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary-blue), var(--secondary-blue));
+    color: var(--white);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    margin-left: auto;
+}
+
+/* Question Card */
+.question-card {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 40px;
+    box-shadow: var(--shadow);
+    margin-bottom: 25px;
+}
+
+.question-number {
+    display: inline-block;
+    background: var(--light-blue);
+    color: var(--primary-blue);
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 20px;
+}
+
+.question-text {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--dark-blue);
+    margin-bottom: 30px;
+    line-height: 1.6;
+}
+
+.question-image {
+    max-width: 100%;
+    border-radius: 8px;
+    margin: 20px 0;
+}
+
+/* Answer Options */
+.answer-options {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.answer-option {
+    background: var(--gray-50);
+    border: 2px solid var(--gray-300);
+    border-radius: 12px;
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.answer-option:hover {
+    border-color: var(--primary-blue);
+    background: var(--light-blue);
+    transform: translateX(5px);
+}
+
+.answer-option.selected {
+    border-color: var(--primary-blue);
+    background: var(--light-blue);
+    box-shadow: var(--shadow-md);
+}
+
+.answer-option.disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.option-letter {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--white);
+    border: 2px solid var(--gray-400);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--gray-700);
+    flex-shrink: 0;
+}
+
+.answer-option.selected .option-letter {
+    background: var(--primary-blue);
+    border-color: var(--primary-blue);
+    color: var(--white);
+}
+
+.option-text {
+    flex: 1;
+    font-size: 16px;
+    color: var(--gray-800);
+}
+
+/* True/False Options */
+.tf-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.tf-option {
+    background: var(--gray-50);
+    border: 2px solid var(--gray-300);
+    border-radius: 12px;
+    padding: 30px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-align: center;
+}
+
+.tf-option:hover {
+    border-color: var(--primary-blue);
+    background: var(--light-blue);
+    transform: scale(1.05);
+}
+
+.tf-option.selected {
+    border-color: var(--primary-blue);
+    background: var(--light-blue);
+    box-shadow: var(--shadow-md);
+}
+
+.tf-option i {
+    font-size: 48px;
+    margin-bottom: 15px;
+    display: block;
+}
+
+.tf-option.true i {
+    color: var(--success-green);
+}
+
+.tf-option.false i {
+    color: var(--danger-red);
+}
+
+.tf-option span {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--dark-blue);
+}
+
+/* Navigation */
+.test-navigation {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 25px 30px;
+    box-shadow: var(--shadow);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.nav-info {
+    color: var(--gray-600);
+    font-size: 14px;
+}
+
+.nav-buttons {
+    display: flex;
+    gap: 15px;
+}
+
+.btn {
+    padding: 12px 28px;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.3s ease;
+    border: none;
+    cursor: pointer;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, var(--primary-blue), var(--secondary-blue));
+    color: var(--white);
+}
+
+.btn-primary:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+}
+
+.btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.btn-secondary {
+    background: var(--gray-200);
+    color: var(--gray-700);
+}
+
+.btn-secondary:hover {
+    background: var(--gray-300);
+}
+
+/* Saved Indicator */
+.saved-indicator {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: var(--success-green);
+    color: var(--white);
+    padding: 12px 20px;
+    border-radius: 8px;
+    box-shadow: var(--shadow-lg);
+    display: none;
+    align-items: center;
+    gap: 10px;
+    animation: slideInRight 0.3s ease;
+    z-index: 1000;
+}
+
+.saved-indicator.show {
+    display: flex;
+}
+
+@keyframes slideInRight {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+/* Review Page Styles */
+.review-header {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 40px;
+    text-align: center;
+    margin-bottom: 30px;
+    box-shadow: var(--shadow);
+}
+
+.score-circle {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary-blue), var(--purple));
+    color: var(--white);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow-lg);
+}
+
+.review-header h2 {
+    font-size: 28px;
+    color: var(--dark-blue);
+    margin-bottom: 10px;
+}
+
+.review-header p {
+    color: var(--gray-600);
+    font-size: 16px;
+    margin-bottom: 25px;
+}
+
+.score-details {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    margin-bottom: 25px;
+}
+
+.score-item {
+    text-align: center;
+}
+
+.score-item h3 {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--primary-blue);
+    margin: 0;
+}
+
+.score-item p {
+    color: var(--gray-600);
+    font-size: 14px;
+    margin: 0;
+}
+
+.review-question {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 30px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+}
+
+.review-question-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    margin-bottom: 20px;
+}
+
+.review-result {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.review-result.correct {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.review-result.incorrect {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.review-answers {
+    background: var(--gray-50);
+    border-radius: 8px;
+    padding: 20px;
+    margin-top: 15px;
+}
+
+.review-answers p {
+    margin: 10px 0;
+    font-size: 14px;
+}
+
+.review-answers strong {
+    color: var(--dark-blue);
+}
+
+.explanation {
+    background: var(--light-blue);
+    border-left: 4px solid var(--primary-blue);
+    padding: 15px;
+    border-radius: 8px;
+    margin-top: 15px;
+}
+
+.explanation h5 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--primary-blue);
+    margin: 0 0 10px 0;
+}
+
+.explanation p {
+    color: var(--gray-700);
+    font-size: 14px;
+    margin: 0;
+}
+
+@media (max-width: 768px) {
+    .test-wrapper {
+        padding: 20px;
+    }
+    
+    .question-card {
+        padding: 25px;
+    }
+    
+    .test-header {
+        flex-direction: column;
+        gap: 20px;
+        text-align: center;
+    }
+    
+    .test-progress {
+        text-align: center;
+    }
+    
+    .progress-circle {
+        margin: 0 auto;
+    }
+    
+    .tf-options {
+        grid-template-columns: 1fr;
+    }
+    
+    .test-navigation {
+        flex-direction: column;
+        gap: 15px;
+    }
+    
+    .nav-buttons {
+        width: 100%;
+    }
+    
+    .btn {
+        flex: 1;
+    }
+    
+    .score-details {
+        flex-direction: column;
+        gap: 20px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="test-wrapper">
+    <div class="test-container">
+        <!-- Test Header -->
+        <div class="test-header">
+            <div class="test-info">
+                <h1><i class="bi bi-clipboard-check me-2"></i>{{ test.title }}</h1>
+                <p>Post-Test: Answer all questions. Your answers are saved automatically.</p>
+            </div>
+            <div class="test-progress">
+                <div class="progress-text">Question <span id="currentQuestion">1</span> of <span id="totalQuestions">{{ test.questions|length if test.questions else 10 }}</span></div>
+                <div class="progress-circle">
+                    <span id="progressPercent">0%</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Question Card -->
+        <div class="question-card" id="questionCard">
+            <span class="question-number">Question <span id="questionNum">1</span></span>
+            
+            <div class="question-text" id="questionText">
+                Loading question...
+            </div>
+            
+            <!-- Multiple Choice Options -->
+            <div class="answer-options" id="answerOptions" style="display: none;">
+                <!-- Options will be dynamically inserted -->
+            </div>
+            
+            <!-- True/False Options -->
+            <div class="tf-options" id="tfOptions" style="display: none;">
+                <div class="tf-option true" data-value="true">
+                    <i class="bi bi-check-circle-fill"></i>
+                    <span>True</span>
+                </div>
+                <div class="tf-option false" data-value="false">
+                    <i class="bi bi-x-circle-fill"></i>
+                    <span>False</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Navigation -->
+        <div class="test-navigation">
+            <div class="nav-info">
+                <i class="bi bi-info-circle me-2"></i>
+                You cannot go back to previous questions
+            </div>
+            <div class="nav-buttons">
+                <button class="btn btn-secondary" onclick="window.location.href='{{ url_for('modules.view_module', module_id=test.module_id) }}'">
+                    <i class="bi bi-x-circle"></i>
+                    Exit Test
+                </button>
+                <button class="btn btn-primary" id="nextBtn" disabled>
+                    Next Question
+                    <i class="bi bi-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Saved Indicator -->
+<div class="saved-indicator" id="savedIndicator">
+    <i class="bi bi-check-circle-fill"></i>
+    <span>Answer saved</span>
+</div>
+
+<script>
+// Load test data from server
+const testData = {
+    id: '{{ test.id }}',
+    title: '{{ test.title }}',
+    module_id: '{{ test.module_id }}',
+    questions: {{ test.questions | tojson | safe }}
+};
+
+let currentQuestionIndex = 0;
+let answers = [];
+
+function init() {
+    document.getElementById('totalQuestions').textContent = testData.questions.length;
+    loadQuestion(0);
+}
+
+function loadQuestion(index) {
+    const question = testData.questions[index];
+    if (!question) return;
+    
+    currentQuestionIndex = index;
+    
+    // Update progress
+    document.getElementById('currentQuestion').textContent = index + 1;
+    document.getElementById('questionNum').textContent = index + 1;
+    const percent = Math.round(((index + 1) / testData.questions.length) * 100);
+    document.getElementById('progressPercent').textContent = percent + '%';
+    
+    // Update question text
+    document.getElementById('questionText').textContent = question.question;
+    
+    // Hide all option containers
+    document.getElementById('answerOptions').style.display = 'none';
+    document.getElementById('tfOptions').style.display = 'none';
+    
+    // Show appropriate options based on question type
+    if (question.type === 'true_false') {
+        loadTrueFalseOptions(question);
+    } else {
+        loadMultipleChoiceOptions(question);
+    }
+    
+    // Update next button
+    document.getElementById('nextBtn').disabled = true;
+    if (index === testData.questions.length - 1) {
+        document.getElementById('nextBtn').innerHTML = '<i class="bi bi-check-circle me-2"></i>Finish Test';
+    }
+}
+
+function loadMultipleChoiceOptions(question) {
+    const container = document.getElementById('answerOptions');
+    container.innerHTML = '';
+    container.style.display = 'flex';
+    
+    const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+    
+    question.options.forEach((option, index) => {
+        const optionDiv = document.createElement('div');
+        optionDiv.className = 'answer-option';
+        optionDiv.setAttribute('data-index', index);
+        optionDiv.innerHTML = `
+            <div class="option-letter">${letters[index]}</div>
+            <div class="option-text">${option}</div>
+        `;
+        optionDiv.onclick = () => selectAnswer(index);
+        container.appendChild(optionDiv);
+    });
+}
+
+function loadTrueFalseOptions(question) {
+    const container = document.getElementById('tfOptions');
+    container.style.display = 'grid';
+    
+    const options = container.querySelectorAll('.tf-option');
+    options.forEach(option => {
+        option.classList.remove('selected');
+        option.onclick = () => selectTFAnswer(option.getAttribute('data-value') === 'true');
+    });
+}
+
+function selectAnswer(index) {
+    // Remove previous selection
+    document.querySelectorAll('.answer-option').forEach(opt => opt.classList.remove('selected'));
+    
+    // Mark selected
+    event.currentTarget.classList.add('selected');
+    
+    // Save answer
+    saveAnswer(index);
+    
+    // Enable next button
+    document.getElementById('nextBtn').disabled = false;
+}
+
+function selectTFAnswer(value) {
+    // Remove previous selection
+    document.querySelectorAll('.tf-option').forEach(opt => opt.classList.remove('selected'));
+    
+    // Mark selected
+    event.currentTarget.classList.add('selected');
+    
+    // Save answer
+    saveAnswer(value);
+    
+    // Enable next button
+    document.getElementById('nextBtn').disabled = false;
+}
+
+function saveAnswer(answer) {
+    const question = testData.questions[currentQuestionIndex];
+    
+    answers[currentQuestionIndex] = {
+        question_id: question.id,
+        answer: answer,
+        question_type: question.type
+    };
+    
+    // Show saved indicator
+    const indicator = document.getElementById('savedIndicator');
+    indicator.classList.add('show');
+    setTimeout(() => {
+        indicator.classList.remove('show');
+    }, 2000);
+    
+    // Auto-save to server (in production)
+    console.log('Saved answer:', answers[currentQuestionIndex]);
+}
+
+document.getElementById('nextBtn').addEventListener('click', function() {
+    if (currentQuestionIndex < testData.questions.length - 1) {
+        loadQuestion(currentQuestionIndex + 1);
+    } else {
+        // Submit to server
+        submitTest();
+    }
+});
+
+function submitTest() {
+    // Disable button to prevent double submission
+    const nextBtn = document.getElementById('nextBtn');
+    nextBtn.disabled = true;
+    nextBtn.innerHTML = '<i class="spinner-border spinner-border-sm me-2"></i>Submitting...';
+
+    // POST to server
+    fetch(`/quizzes/api/posttest/${testData.id}/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answers })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Redirect to review page
+            window.location.href = `/quizzes/posttest/${testData.module_id}/review`;
+        } else {
+            alert('Error submitting test: ' + data.message);
+            nextBtn.disabled = false;
+            nextBtn.innerHTML = '<i class="bi bi-check-circle me-2"></i>Finish Test';
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Network error. Please try again.');
+        nextBtn.disabled = false;
+        nextBtn.innerHTML = '<i class="bi bi-check-circle me-2"></i>Finish Test';
+    });
+}
+
+function showReview() {
+    // Calculate score
+    let correct = 0;
+    testData.questions.forEach((question, index) => {
+        const userAnswer = answers[index]?.answer;
+        if (question.type === 'true_false') {
+            if (userAnswer === question.correct_answer) correct++;
+        } else {
+            if (userAnswer === question.correct_answer) correct++;
+        }
+    });
+    
+    const percentage = Math.round((correct / testData.questions.length) * 100);
+    
+    // Build review HTML
+    let reviewHTML = `
+        <div class="review-header">
+            <div class="score-circle">${percentage}%</div>
+            <h2>Pre-Test Completed!</h2>
+            <p>Review your answers below</p>
+            <div class="score-details">
+                <div class="score-item">
+                    <h3>${correct}</h3>
+                    <p>Correct</p>
+                </div>
+                <div class="score-item">
+                    <h3>${testData.questions.length - correct}</h3>
+                    <p>Incorrect</p>
+                </div>
+                <div class="score-item">
+                    <h3>${testData.questions.length}</h3>
+                    <p>Total</p>
+                </div>
+            </div>
+            <a href="{{ url_for('modules.view_module', module_id=test.module_id) }}" class="btn btn-primary">
+                <i class="bi bi-arrow-left me-2"></i>
+                Back to Module
+            </a>
+        </div>
+    `;
+    
+    testData.questions.forEach((question, index) => {
+        const userAnswer = answers[index]?.answer;
+        const isCorrect = question.type === 'true_false' 
+            ? userAnswer === question.correct_answer
+            : userAnswer === question.correct_answer;
+        
+        let userAnswerText = '';
+        let correctAnswerText = '';
+        
+        if (question.type === 'true_false') {
+            userAnswerText = userAnswer ? 'True' : 'False';
+            correctAnswerText = question.correct_answer ? 'True' : 'False';
+        } else {
+            userAnswerText = question.options[userAnswer] || 'Not answered';
+            correctAnswerText = question.options[question.correct_answer];
+        }
+        
+        reviewHTML += `
+            <div class="review-question">
+                <div class="review-question-header">
+                    <span class="question-number">Question ${index + 1}</span>
+                    <span class="review-result ${isCorrect ? 'correct' : 'incorrect'}">
+                        <i class="bi bi-${isCorrect ? 'check' : 'x'}-circle-fill"></i>
+                        ${isCorrect ? 'Correct' : 'Incorrect'}
+                    </span>
+                </div>
+                <div class="question-text">${question.question}</div>
+                <div class="review-answers">
+                    <p><strong>Your answer:</strong> ${userAnswerText}</p>
+                    <p><strong>Correct answer:</strong> ${correctAnswerText}</p>
+                </div>
+                <div class="explanation">
+                    <h5><i class="bi bi-lightbulb-fill me-2"></i>Explanation</h5>
+                    <p>${question.explanation}</p>
+                </div>
+            </div>
+        `;
+    });
+    
+    document.querySelector('.test-container').innerHTML = reviewHTML;
+}
+
+// Initialize on page load
+init();
+</script>
+{% endblock %}

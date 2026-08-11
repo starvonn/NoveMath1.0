@@ -104,8 +104,33 @@
                                 {% if badges %}
                                 <div class="row">
                                     {% for badge in badges[:4] %}
-                                    <div class="col-md-3 text-center mb-3">
-                                        <i class="bi bi-award-fill text-warning" style="font-size: 48px;"></i>
+                                    {% set badge_icons = {
+                                        'first_lesson': '📚',
+                                        'pretest_complete': '📝',
+                                        'pretest_high_score': '⭐',
+                                        'pretest_perfect': '💯',
+                                        'posttest_complete': '✅',
+                                        'posttest_high_score': '🌟',
+                                        'posttest_perfect': '🏆',
+                                        'kc_complete': '✓',
+                                        'kc_high_score': '⚡',
+                                        'kc_perfect': '💎',
+                                        'lesson_speed': '⚡',
+                                        'all_lessons': '📖',
+                                        'module_complete': '🎓',
+                                        'module_speed': '🚀',
+                                        'all_modules': '👑',
+                                        'streak_3': '🔥',
+                                        'streak_7': '🔥🔥',
+                                        'streak_14': '🔥🔥🔥',
+                                        'streak_30': '💪',
+                                        'xp_50': '⚡',
+                                        'xp_100': '💫',
+                                        'xp_150': '✨',
+                                        'master': '👨‍🎓'
+                                    } %}
+                                    <div class="col-md-3 text-center mb-3" data-bs-toggle="tooltip" title="{{ badge.description }}">
+                                        <div style="font-size: 48px;">{{ badge_icons.get(badge.badge_id, '🏆') }}</div>
                                         <p class="small mt-2 mb-0">{{ badge.name }}</p>
                                     </div>
                                     {% endfor %}
