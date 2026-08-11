@@ -27,11 +27,13 @@ def _send_email_worker(mail_server, mail_port, mail_username, mail_password, mai
             server.starttls()
             server.login(mail_username, mail_password)
             server.sendmail(mail_sender, email, msg_string)
-        print(f"[EMAIL] OTP sent to {email}")
-    except smtplib.SMTPAuthenticationError:
-        print(f"[EMAIL ERROR] Gmail authentication failed for {email}")
+        print(f"[EMAIL] OTP sent successfully to {email}")
+    except smtplib.SMTPAuthenticationError as e:
+        print(f"[EMAIL ERROR] Authentication failed — check MAIL_USERNAME and MAIL_PASSWORD: {e}")
+    except smtplib.SMTPException as e:
+        print(f"[EMAIL ERROR] SMTP error sending to {email}: {e}")
     except Exception as e:
-        print(f"[EMAIL ERROR] Could not send OTP to {email}: {e}")
+        print(f"[EMAIL ERROR] Unexpected error sending to {email}: {type(e).__name__}: {e}")
 
 def send_otp_email(email, otp):
     """Store OTP and send email in a background thread so the page doesn't hang."""
