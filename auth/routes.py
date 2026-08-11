@@ -5,6 +5,7 @@ import random
 import string
 import smtplib
 import os
+import threading
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from datetime import datetime, timedelta
@@ -18,10 +19,22 @@ def generate_otp():
     """Generate a 6-digit OTP"""
     return ''.join(random.choices(string.digits, k=6))
 
+def _send_email_worker(mail_server, mail_port, mail_username, mail_password, mail_sender, email, msg_string):
+    """Background worker — sends email without blocking the request thread"""
+    try:
+        with smtplib.SMTP(mail_server, mail_port, timeout=15) as server:
+            server.ehlo()
+            server.starttls()
+            server.login(mail_username, mail_password)
+            server.sendmail(mail_sender, email, msg_string)
+        print(f"[EMAIL] OTP sent to {email}")
+    except smtplib.SMTPAuthenticationError:
+        print(f"[EMAIL ERROR] Gmail authentication failed for {email}")
+    except Exception as e:
+        print(f"[EMAIL ERROR] Could not send OTP to {email}: {e}")
+
 def send_otp_email(email, otp):
-    """Send OTP via Gmail SMTP.
-    Falls back to console+flash if email credentials are not configured.
-    """
+    """Store OTP and send email in a background thread so the page doesn't hang."""
     # Always store the OTP first so it is available regardless of delivery
     otp_storage[email] = {
         'otp': otp,
@@ -35,73 +48,59 @@ def send_otp_email(email, otp):
     mail_port     = int(os.getenv('MAIL_PORT', 587))
     mail_sender   = os.getenv('MAIL_DEFAULT_SENDER', mail_username)
 
-    # --- Dev mode: credentials not set → print & show in flash so you can test ---
+    # --- Dev mode: credentials not set → print to console ---
     if not mail_username or mail_username == 'your_gmail@gmail.com' \
             or not mail_password or mail_password == 'your_16_char_app_password':
         print(f"\n{'='*50}")
         print(f"  [DEV] OTP for {email}: {otp}")
         print(f"{'='*50}\n")
-        # Surface the code in the UI so development is not blocked
         session['dev_otp_hint'] = f"[Dev mode] Your code: {otp}"
         return True
 
-    # --- Production: send real email via Gmail SMTP ---
-    try:
-        subject = "NoveMath – Your Verification Code"
-        body_html = f"""
-        <div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;
-                    border:1px solid #e0e0e0;border-radius:8px;overflow:hidden;">
-            <div style="background:#1e3a8a;padding:24px;text-align:center;">
-                <h1 style="color:#ffffff;margin:0;font-size:24px;">NoveMath LMS</h1>
-                <p style="color:#93c5fd;margin:6px 0 0;">Grade 9 Mathematics</p>
-            </div>
-            <div style="padding:32px;">
-                <h2 style="color:#1e3a8a;margin-top:0;">Verification Code</h2>
-                <p style="color:#374151;">Use the code below to complete your sign-in.
-                   It expires in <strong>5 minutes</strong>.</p>
-                <div style="background:#f3f4f6;border-radius:8px;padding:20px;
-                            text-align:center;margin:24px 0;">
-                    <span style="font-size:40px;font-weight:700;letter-spacing:12px;
-                                 color:#1e3a8a;">{otp}</span>
-                </div>
-                <p style="color:#6b7280;font-size:13px;">
-                    If you did not request this code, you can safely ignore this email.
-                </p>
-            </div>
-            <div style="background:#f9fafb;padding:16px;text-align:center;">
-                <p style="color:#9ca3af;font-size:12px;margin:0;">
-                    © 2026 NoveMath LMS · Grade 9 Mathematics
-                </p>
-            </div>
+    # --- Production: build the email then fire-and-forget in a thread ---
+    subject = "NoveMath – Your Verification Code"
+    body_html = f"""
+    <div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;
+                border:1px solid #e0e0e0;border-radius:8px;overflow:hidden;">
+        <div style="background:#1e3a8a;padding:24px;text-align:center;">
+            <h1 style="color:#ffffff;margin:0;font-size:24px;">NoveMath LMS</h1>
+            <p style="color:#93c5fd;margin:6px 0 0;">Grade 9 Mathematics</p>
         </div>
-        """
+        <div style="padding:32px;">
+            <h2 style="color:#1e3a8a;margin-top:0;">Verification Code</h2>
+            <p style="color:#374151;">Use the code below to complete your sign-in.
+               It expires in <strong>5 minutes</strong>.</p>
+            <div style="background:#f3f4f6;border-radius:8px;padding:20px;
+                        text-align:center;margin:24px 0;">
+                <span style="font-size:40px;font-weight:700;letter-spacing:12px;
+                             color:#1e3a8a;">{otp}</span>
+            </div>
+            <p style="color:#6b7280;font-size:13px;">
+                If you did not request this code, you can safely ignore this email.
+            </p>
+        </div>
+        <div style="background:#f9fafb;padding:16px;text-align:center;">
+            <p style="color:#9ca3af;font-size:12px;margin:0;">
+                © 2026 NoveMath LMS · Grade 9 Mathematics
+            </p>
+        </div>
+    </div>
+    """
 
-        msg = MIMEMultipart('alternative')
-        msg['Subject'] = subject
-        msg['From']    = mail_sender
-        msg['To']      = email
-        msg.attach(MIMEText(body_html, 'html'))
+    msg = MIMEMultipart('alternative')
+    msg['Subject'] = subject
+    msg['From']    = mail_sender
+    msg['To']      = email
+    msg.attach(MIMEText(body_html, 'html'))
 
-        with smtplib.SMTP(mail_server, mail_port) as server:
-            server.ehlo()
-            server.starttls()
-            server.login(mail_username, mail_password)
-            server.sendmail(mail_username, email, msg.as_string())
-
-        print(f"[EMAIL] OTP sent to {email}")
-        return True
-
-    except smtplib.SMTPAuthenticationError:
-        print(f"[EMAIL ERROR] Gmail authentication failed. "
-              f"Make sure you are using an App Password, not your regular password.")
-        print(f"[DEV FALLBACK] OTP for {email}: {otp}")
-        session['dev_otp_hint'] = f"[Email failed – dev fallback] Your code: {otp}"
-        return True   # Still let the user proceed using the fallback
-    except Exception as e:
-        print(f"[EMAIL ERROR] Could not send OTP to {email}: {e}")
-        print(f"[DEV FALLBACK] OTP for {email}: {otp}")
-        session['dev_otp_hint'] = f"[Email failed – dev fallback] Your code: {otp}"
-        return True   # Still let the user proceed using the fallback
+    # Send in background — page redirects immediately, email arrives a few seconds later
+    t = threading.Thread(
+        target=_send_email_worker,
+        args=(mail_server, mail_port, mail_username, mail_password, mail_sender, email, msg.as_string()),
+        daemon=True
+    )
+    t.start()
+    return True
 
 @auth_bp.route('/login', methods=['GET', 'POST'])
 def login():
