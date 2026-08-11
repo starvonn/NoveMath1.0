@@ -1,0 +1,86 @@
+<nav class="col-md-2 d-md-block bg-dark sidebar">
+    <div class="sidebar-sticky pt-3">
+        <div class="text-center mb-4">
+            <i class="bi bi-shield-fill-check" style="font-size: 3rem; color: #fbbf24;"></i>
+            <h5 class="text-white mt-2">Admin Panel</h5>
+            <p class="text-muted small">{{ session.username }}</p>
+        </div>
+        
+        <ul class="nav flex-column">
+            <li class="nav-item">
+                <a class="nav-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}" 
+                   href="{{ url_for('admin.dashboard') }}">
+                    <i class="bi bi-speedometer2"></i> Dashboard
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.endpoint in ['admin.students', 'admin.student_detail'] %}active{% endif %}" 
+                   href="{{ url_for('admin.students') }}">
+                    <i class="bi bi-people-fill"></i> Students
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.endpoint == 'admin.test_scores' %}active{% endif %}" 
+                   href="{{ url_for('admin.test_scores') }}">
+                    <i class="bi bi-clipboard-data-fill"></i> Test Scores
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.endpoint == 'admin.modules' %}active{% endif %}" 
+                   href="{{ url_for('admin.modules') }}">
+                    <i class="bi bi-book-fill"></i> Modules
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.endpoint == 'admin.announcements' %}active{% endif %}" 
+                   href="{{ url_for('admin.announcements') }}">
+                    <i class="bi bi-megaphone-fill"></i> Announcements
+                </a>
+            </li>
+            <li class="nav-item mt-4">
+                <a class="nav-link text-danger" href="{{ url_for('auth.logout') }}">
+                    <i class="bi bi-box-arrow-right"></i> Logout
+                </a>
+            </li>
+        </ul>
+    </div>
+</nav>
+
+<style>
+.sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 100;
+    padding: 48px 0 0;
+    box-shadow: inset -1px 0 0 rgba(0, 0, 0, .1);
+}
+
+.sidebar-sticky {
+    position: relative;
+    top: 0;
+    height: calc(100vh - 48px);
+    padding-top: .5rem;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.sidebar .nav-link {
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.7);
+    padding: 12px 20px;
+    transition: all 0.3s;
+}
+
+.sidebar .nav-link:hover,
+.sidebar .nav-link.active {
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.sidebar .nav-link i {
+    margin-right: 8px;
+    font-size: 1.1rem;
+}
+</style>

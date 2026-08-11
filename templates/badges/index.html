@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block title %}My Badges - NoveMath LMS{% endblock %}
+
+{% block body %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar -->
+        {% include 'partials/sidebar.html' %}
+        
+        <!-- Main Content -->
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+            <div class="content-wrapper">
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div>
+                        <h1><i class="bi bi-award-fill me-3"></i>My Badges</h1>
+                        <p class="text-muted">Achievements you've earned</p>
+                    </div>
+                </div>
+                
+                <!-- Stats -->
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <h2>{{ badges|length|default(0) }}</h2>
+                                <p class="text-muted mb-0">Badges Earned</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <h2>{{ available_badges|default(10) }}</h2>
+                                <p class="text-muted mb-0">Available to Earn</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <h2>{{ (badges|length / (available_badges|default(10)) * 100)|round|int }}%</h2>
+                                <p class="text-muted mb-0">Completion</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Badges Grid -->
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title mb-4">Your Badges</h5>
+                        
+                        {% if badges %}
+                        <div class="row">
+                            {% set badge_icons = {
+                                'first_lesson': '📚',
+                                'pretest_complete': '📝',
+                                'pretest_high_score': '⭐',
+                                'pretest_perfect': '💯',
+                                'posttest_complete': '✅',
+                                'posttest_high_score': '🌟',
+                                'posttest_perfect': '🏆',
+                                'kc_complete': '✓',
+                                'kc_high_score': '⚡',
+                                'kc_perfect': '💎',
+                                'lesson_speed': '⚡',
+                                'all_lessons': '📖',
+                                'module_complete': '🎓',
+                                'module_speed': '🚀',
+                                'all_modules': '👑',
+                                'streak_3': '🔥',
+                                'streak_7': '🔥🔥',
+                                'streak_14': '🔥🔥🔥',
+                                'streak_30': '💪',
+                                'xp_50': '⚡',
+                                'xp_100': '💫',
+                                'xp_150': '✨',
+                                'master': '👨‍🎓'
+                            } %}
+                            {% for badge in badges %}
+                            <div class="col-md-3 mb-4">
+                                <div class="badge-card text-center" 
+                                     data-bs-toggle="tooltip" 
+                                     data-bs-placement="top"
+                                     data-bs-html="true"
+                                     title="<strong>{{ badge.name }}</strong><br>{{ badge.description }}">
+                                    <div class="badge-icon" style="font-size: 64px;">
+                                        {{ badge_icons.get(badge.badge_id, '🏆') }}
+                                    </div>
+                                    <h6 class="mt-3 mb-1">{{ badge.name }}</h6>
+                                    <small class="text-muted d-block mb-2">{{ badge.description }}</small>
+                                    <div class="mt-2">
+                                        <small class="text-muted">Earned: {{ badge.awarded_at.strftime('%b %d, %Y') if badge.awarded_at else 'Recently' }}</small>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="text-center py-5 text-muted">
+                            <i class="bi bi-award" style="font-size: 64px; opacity: 0.3;"></i>
+                            <h5 class="mt-3">No Badges Yet</h5>
+                            <p>Complete lessons and quizzes to earn your first badge!</p>
+                            <a href="{{ url_for('modules.index') }}" class="btn btn-primary mt-3">Start Learning</a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Available Badges -->
+                {% set earned_badge_ids = badges|map(attribute='badge_id')|list %}
+                {% set all_badge_ids = ['first_lesson', 'pretest_complete', 'pretest_high_score', 'pretest_perfect', 
+                                         'posttest_complete', 'posttest_high_score', 'posttest_perfect',
+                                         'kc_complete', 'kc_high_score', 'kc_perfect',
+                                         'all_lessons', 'module_complete', 'all_modules',
+                                         'streak_3', 'streak_7', 'streak_14', 'streak_30',
+                                         'xp_50', 'xp_100', 'xp_150', 'master'] %}
+                {% set available_badge_ids = all_badge_ids|reject('in', earned_badge_ids)|list %}
+                
+                {% if available_badge_ids|length > 0 %}
+                <div class="card mt-4">
+                    <div class="card-body">
+                        <h5 class="card-title mb-4">Available Badges ({{ available_badge_ids|length }})</h5>
+                        <div class="row">
+                            {% set badge_info_map = {
+                                'first_lesson': {'icon': '📚', 'name': 'First Steps', 'desc': 'Complete your first lesson'},
+                                'pretest_complete': {'icon': '📝', 'name': 'Pre-Test Taker', 'desc': 'Complete the pre-test'},
+                                'pretest_high_score': {'icon': '⭐', 'name': 'Pre-Test Star', 'desc': 'Score 80%+ on pre-test'},
+                                'pretest_perfect': {'icon': '💯', 'name': 'Pre-Test Perfect', 'desc': 'Get 100% on pre-test'},
+                                'posttest_complete': {'icon': '✅', 'name': 'Post-Test Complete', 'desc': 'Complete the post-test'},
+                                'posttest_high_score': {'icon': '🌟', 'name': 'Post-Test Star', 'desc': 'Score 80%+ on post-test'},
+                                'posttest_perfect': {'icon': '🏆', 'name': 'Post-Test Master', 'desc': 'Get 100% on post-test'},
+                                'kc_complete': {'icon': '✓', 'name': 'Knowledge Check', 'desc': 'Pass a knowledge check'},
+                                'kc_high_score': {'icon': '⚡', 'name': 'KC Champion', 'desc': 'Score 80%+ on KC'},
+                                'kc_perfect': {'icon': '💎', 'name': 'KC Perfect', 'desc': 'Get 100% on KC'},
+                                'all_lessons': {'icon': '📖', 'name': 'Lesson Master', 'desc': 'Complete all 4 lessons'},
+                                'module_complete': {'icon': '🎓', 'name': 'Module Complete', 'desc': 'Finish the module'},
+                                'all_modules': {'icon': '👑', 'name': 'Course Champion', 'desc': 'Complete all modules'},
+                                'streak_3': {'icon': '🔥', 'name': '3-Day Streak', 'desc': 'Learn 3 days in a row'},
+                                'streak_7': {'icon': '🔥🔥', 'name': '7-Day Streak', 'desc': 'Learn 7 days in a row'},
+                                'streak_14': {'icon': '🔥🔥🔥', 'name': '14-Day Streak', 'desc': 'Learn 14 days in a row'},
+                                'streak_30': {'icon': '💪', 'name': '30-Day Streak', 'desc': 'Learn 30 days in a row'},
+                                'xp_50': {'icon': '⚡', 'name': 'XP Starter', 'desc': 'Earn 50 XP'},
+                                'xp_100': {'icon': '💫', 'name': 'XP Collector', 'desc': 'Earn 100 XP'},
+                                'xp_150': {'icon': '✨', 'name': 'XP Legend', 'desc': 'Earn 150 XP'},
+                                'master': {'icon': '👨‍🎓', 'name': 'Math Master', 'desc': 'Achieve mastery'}
+                            } %}
+                            
+                            {% for badge_id in available_badge_ids[:12] %}
+                            {% set info = badge_info_map.get(badge_id, {'icon': '🏆', 'name': 'Badge', 'desc': 'Unlock this badge'}) %}
+                            <div class="col-md-3 mb-4">
+                                <div class="badge-card text-center locked">
+                                    <div class="badge-icon" style="font-size: 64px; opacity: 0.3;">
+                                        {{ info.icon }}
+                                    </div>
+                                    <h6 class="mt-3">{{ info.name }}</h6>
+                                    <small class="text-muted">{{ info.desc }}</small>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+</div>
+
+<style>
+.badge-card {
+    padding: 20px;
+    border: 2px solid var(--gray-200);
+    border-radius: 12px;
+    transition: all 0.3s ease;
+}
+
+.badge-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-lg);
+}
+
+.badge-card.locked {
+    opacity: 0.5;
+}
+
+.badge-icon {
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+</style>
+
+<script>
+// Initialize Bootstrap tooltips
+document.addEventListener('DOMContentLoaded', function() {
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,648 @@
+{% extends "base.html" %}
+
+{% block title %}Upload PDF - Admin - NoveMath LMS{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<style>
+.dashboard-wrapper {
+    display: flex;
+    min-height: 100vh;
+    background-color: var(--gray-50);
+}
+
+.sidebar {
+    width: var(--sidebar-width);
+    background: linear-gradient(180deg, var(--dark-blue) 0%, var(--primary-blue) 100%);
+    color: var(--white);
+    position: fixed;
+    height: 100vh;
+    overflow-y: auto;
+    z-index: 1000;
+    box-shadow: var(--shadow-lg);
+}
+
+.sidebar-header {
+    padding: 25px 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sidebar-logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: var(--white);
+}
+
+.sidebar-logo i {
+    font-size: 32px;
+}
+
+.sidebar-logo-text h3 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.sidebar-logo-text p {
+    margin: 0;
+    font-size: 12px;
+    opacity: 0.8;
+}
+
+.sidebar-nav {
+    padding: 20px 0;
+}
+
+.nav-item {
+    margin: 5px 15px;
+}
+
+.nav-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 15px;
+    color: rgba(255, 255, 255, 0.8);
+    text-decoration: none;
+    border-radius: 10px;
+    transition: all 0.3s ease;
+    font-size: 14px;
+}
+
+.nav-link:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: var(--white);
+    transform: translateX(5px);
+}
+
+.nav-link.active {
+    background-color: rgba(255, 255, 255, 0.15);
+    color: var(--white);
+}
+
+.nav-link i {
+    font-size: 20px;
+    width: 24px;
+}
+
+.main-content {
+    flex: 1;
+    margin-left: var(--sidebar-width);
+    padding: 30px;
+}
+
+.page-header {
+    margin-bottom: 30px;
+}
+
+.page-header h1 {
+    font-size: 32px;
+    color: var(--dark-blue);
+    margin-bottom: 10px;
+}
+
+.page-header p {
+    color: var(--gray-600);
+    font-size: 16px;
+    margin: 0;
+}
+
+.upload-section {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 40px;
+    box-shadow: var(--shadow);
+    max-width: 800px;
+}
+
+.upload-area {
+    border: 3px dashed var(--gray-300);
+    border-radius: 12px;
+    padding: 60px 40px;
+    text-align: center;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    background: var(--gray-50);
+}
+
+.upload-area:hover {
+    border-color: var(--primary-blue);
+    background: var(--light-blue);
+}
+
+.upload-area.drag-over {
+    border-color: var(--primary-blue);
+    background: var(--light-blue);
+    transform: scale(1.02);
+}
+
+.upload-icon {
+    font-size: 64px;
+    color: var(--primary-blue);
+    margin-bottom: 20px;
+}
+
+.upload-area h3 {
+    font-size: 24px;
+    color: var(--dark-blue);
+    margin-bottom: 10px;
+}
+
+.upload-area p {
+    color: var(--gray-600);
+    font-size: 16px;
+    margin-bottom: 25px;
+}
+
+.file-requirements {
+    background: var(--light-blue);
+    border-radius: 8px;
+    padding: 20px;
+    margin-top: 30px;
+    text-align: left;
+}
+
+.file-requirements h4 {
+    font-size: 16px;
+    color: var(--primary-blue);
+    margin-bottom: 15px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.file-requirements ul {
+    margin: 0;
+    padding-left: 20px;
+    color: var(--gray-700);
+}
+
+.file-requirements li {
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+.selected-file {
+    background: var(--white);
+    border: 2px solid var(--primary-blue);
+    border-radius: 8px;
+    padding: 20px;
+    margin-top: 20px;
+    display: none;
+}
+
+.selected-file.show {
+    display: flex;
+}
+
+.file-icon {
+    width: 50px;
+    height: 50px;
+    background: var(--light-blue);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    color: var(--primary-blue);
+    margin-right: 15px;
+}
+
+.file-details {
+    flex: 1;
+}
+
+.file-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--dark-blue);
+    margin-bottom: 5px;
+}
+
+.file-size {
+    font-size: 14px;
+    color: var(--gray-500);
+}
+
+.remove-file {
+    background: var(--danger-red);
+    color: var(--white);
+    border: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 18px;
+    transition: all 0.3s ease;
+}
+
+.remove-file:hover {
+    background: #dc2626;
+    transform: scale(1.1);
+}
+
+.upload-actions {
+    display: flex;
+    gap: 15px;
+    margin-top: 30px;
+}
+
+.btn {
+    padding: 14px 28px;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: all 0.3s ease;
+    border: none;
+    cursor: pointer;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, var(--primary-blue), var(--secondary-blue));
+    color: var(--white);
+    flex: 1;
+}
+
+.btn-primary:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+}
+
+.btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.btn-secondary {
+    background: var(--gray-200);
+    color: var(--gray-700);
+}
+
+.btn-secondary:hover {
+    background: var(--gray-300);
+}
+
+.processing-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+}
+
+.processing-overlay.show {
+    display: flex;
+}
+
+.processing-content {
+    background: var(--white);
+    border-radius: 16px;
+    padding: 40px;
+    text-align: center;
+    max-width: 400px;
+    box-shadow: var(--shadow-xl);
+}
+
+.spinner {
+    width: 60px;
+    height: 60px;
+    border: 5px solid var(--gray-200);
+    border-top-color: var(--primary-blue);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 20px;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.processing-content h3 {
+    font-size: 20px;
+    color: var(--dark-blue);
+    margin-bottom: 10px;
+}
+
+.processing-content p {
+    color: var(--gray-600);
+    font-size: 14px;
+    margin: 0;
+}
+
+.info-card {
+    background: linear-gradient(135deg, var(--primary-blue), var(--secondary-blue));
+    color: var(--white);
+    border-radius: 12px;
+    padding: 30px;
+    margin-top: 30px;
+}
+
+.info-card h3 {
+    font-size: 20px;
+    margin-bottom: 15px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.info-card ul {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.info-card li {
+    margin-bottom: 10px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+@media (max-width: 991px) {
+    .sidebar {
+        transform: translateX(-100%);
+    }
+    
+    .main-content {
+        margin-left: 0;
+    }
+}
+
+@media (max-width: 768px) {
+    .main-content {
+        padding: 20px;
+    }
+    
+    .upload-section {
+        padding: 25px;
+    }
+    
+    .upload-area {
+        padding: 40px 20px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="dashboard-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <a href="{{ url_for('admin.dashboard') }}" class="sidebar-logo">
+                <i class="bi bi-calculator-fill"></i>
+                <div class="sidebar-logo-text">
+                    <h3>NoveMath</h3>
+                    <p>Admin Panel</p>
+                </div>
+            </a>
+        </div>
+        
+        <nav class="sidebar-nav">
+            <div class="nav-item">
+                <a href="{{ url_for('admin.dashboard') }}" class="nav-link">
+                    <i class="bi bi-speedometer2"></i>
+                    <span>Dashboard</span>
+                </a>
+            </div>
+            <div class="nav-item">
+                <a href="{{ url_for('admin.students') }}" class="nav-link">
+                    <i class="bi bi-people-fill"></i>
+                    <span>Students</span>
+                </a>
+            </div>
+            <div class="nav-item">
+                <a href="{{ url_for('admin.modules') }}" class="nav-link">
+                    <i class="bi bi-book-fill"></i>
+                    <span>Modules</span>
+                </a>
+            </div>
+            <div class="nav-item">
+                <a href="{{ url_for('admin.upload_pdf') }}" class="nav-link active">
+                    <i class="bi bi-cloud-upload-fill"></i>
+                    <span>Upload PDF</span>
+                </a>
+            </div>
+            <div class="nav-item">
+                <a href="{{ url_for('admin.announcements') }}" class="nav-link">
+                    <i class="bi bi-megaphone-fill"></i>
+                    <span>Announcements</span>
+                </a>
+            </div>
+            <div class="nav-item">
+                <a href="{{ url_for('dashboard.index') }}" class="nav-link">
+                    <i class="bi bi-box-arrow-left"></i>
+                    <span>Back to Site</span>
+                </a>
+            </div>
+            <div class="nav-item">
+                <a href="{{ url_for('auth.logout') }}" class="nav-link">
+                    <i class="bi bi-box-arrow-right"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </nav>
+    </aside>
+    
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="page-header">
+            <h1>Upload Mathematics PDF</h1>
+            <p>Upload a PDF document to automatically generate modules, lessons, and assessments</p>
+        </div>
+        
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <div class="upload-section">
+            <form id="uploadForm" method="POST" enctype="multipart/form-data">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">
+                        <i class="bi bi-cloud-upload"></i>
+                    </div>
+                    <h3>Drag & Drop PDF Here</h3>
+                    <p>or click to browse files</p>
+                    <input type="file" 
+                           id="fileInput" 
+                           name="pdf_file" 
+                           accept=".pdf" 
+                           style="display: none;">
+                    <button type="button" class="btn btn-primary" onclick="document.getElementById('fileInput').click()">
+                        <i class="bi bi-folder2-open"></i>
+                        Choose File
+                    </button>
+                </div>
+                
+                <div class="selected-file" id="selectedFile">
+                    <div class="file-icon">
+                        <i class="bi bi-file-pdf-fill"></i>
+                    </div>
+                    <div class="file-details">
+                        <div class="file-name" id="fileName"></div>
+                        <div class="file-size" id="fileSize"></div>
+                    </div>
+                    <button type="button" class="remove-file" onclick="removeFile()">
+                        <i class="bi bi-x"></i>
+                    </button>
+                </div>
+                
+                <div class="upload-actions">
+                    <button type="submit" class="btn btn-primary" id="uploadBtn" disabled>
+                        <i class="bi bi-upload"></i>
+                        Upload & Process
+                    </button>
+                    <a href="{{ url_for('admin.modules') }}" class="btn btn-secondary">
+                        <i class="bi bi-x-circle"></i>
+                        Cancel
+                    </a>
+                </div>
+            </form>
+            
+            <div class="file-requirements">
+                <h4>
+                    <i class="bi bi-info-circle-fill"></i>
+                    File Requirements
+                </h4>
+                <ul>
+                    <li>File format: PDF only</li>
+                    <li>Maximum file size: 50 MB</li>
+                    <li>Content should be well-structured with clear headings</li>
+                    <li>Recommended: Include module/lesson titles and organized content</li>
+                </ul>
+            </div>
+            
+            <div class="info-card">
+                <h3>
+                    <i class="bi bi-magic"></i>
+                    What Happens Next?
+                </h3>
+                <ul>
+                    <li>PDF content will be extracted and analyzed</li>
+                    <li>Modules and lessons will be created automatically</li>
+                    <li>Knowledge checks will be generated for each lesson</li>
+                    <li>Pre-tests and post-tests will be created</li>
+                    <li>Content will be ready for students immediately</li>
+                </ul>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Processing Overlay -->
+<div class="processing-overlay" id="processingOverlay">
+    <div class="processing-content">
+        <div class="spinner"></div>
+        <h3>Processing PDF...</h3>
+        <p>This may take a few moments. Please don't close this page.</p>
+    </div>
+</div>
+
+<script>
+const fileInput = document.getElementById('fileInput');
+const uploadArea = document.getElementById('uploadArea');
+const selectedFile = document.getElementById('selectedFile');
+const uploadBtn = document.getElementById('uploadBtn');
+const uploadForm = document.getElementById('uploadForm');
+const processingOverlay = document.getElementById('processingOverlay');
+
+// Click to upload
+uploadArea.addEventListener('click', () => {
+    if (event.target.tagName !== 'BUTTON') {
+        fileInput.click();
+    }
+});
+
+// File selection
+fileInput.addEventListener('change', (e) => {
+    handleFile(e.target.files[0]);
+});
+
+// Drag and drop
+uploadArea.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    uploadArea.classList.add('drag-over');
+});
+
+uploadArea.addEventListener('dragleave', () => {
+    uploadArea.classList.remove('drag-over');
+});
+
+uploadArea.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadArea.classList.remove('drag-over');
+    
+    const file = e.dataTransfer.files[0];
+    if (file && file.type === 'application/pdf') {
+        fileInput.files = e.dataTransfer.files;
+        handleFile(file);
+    } else {
+        alert('Please upload a PDF file');
+    }
+});
+
+function handleFile(file) {
+    if (!file) return;
+    
+    if (file.type !== 'application/pdf') {
+        alert('Please upload a PDF file');
+        return;
+    }
+    
+    if (file.size > 50 * 1024 * 1024) {
+        alert('File size must be less than 50 MB');
+        return;
+    }
+    
+    // Show selected file
+    document.getElementById('fileName').textContent = file.name;
+    document.getElementById('fileSize').textContent = formatFileSize(file.size);
+    selectedFile.classList.add('show');
+    uploadBtn.disabled = false;
+}
+
+function removeFile() {
+    fileInput.value = '';
+    selectedFile.classList.remove('show');
+    uploadBtn.disabled = true;
+}
+
+function formatFileSize(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+}
+
+// Form submission
+uploadForm.addEventListener('submit', (e) => {
+    if (!fileInput.files[0]) {
+        e.preventDefault();
+        alert('Please select a file');
+        return;
+    }
+    
+    // Show processing overlay
+    processingOverlay.classList.add('show');
+});
+</script>
+{% endblock %}

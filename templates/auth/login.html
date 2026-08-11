@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}Login - NoveMath LMS{% endblock %}
+
+{% block body %}
+<div class="auth-wrapper">
+    <div class="auth-container">
+        <div class="row g-0">
+            <!-- Left Side - Branding -->
+            <div class="col-lg-6 d-none d-lg-flex auth-branding">
+                <div class="branding-content">
+                    <div class="brand-logo">
+                        <i class="bi bi-calculator-fill"></i>
+                    </div>
+                    <h1 class="brand-title">NoveMath LMS</h1>
+                    <p class="brand-subtitle">Master Grade 9 Mathematics with Interactive Learning</p>
+                    
+                    <div class="features-list">
+                        <div class="feature-item">
+                            <i class="bi bi-book"></i>
+                            <span>Structured Module Learning</span>
+                        </div>
+                        <div class="feature-item">
+                            <i class="bi bi-trophy"></i>
+                            <span>Gamification & Rewards</span>
+                        </div>
+                        <div class="feature-item">
+                            <i class="bi bi-graph-up"></i>
+                            <span>Track Your Progress</span>
+                        </div>
+                        <div class="feature-item">
+                            <i class="bi bi-people"></i>
+                            <span>Compete on Leaderboards</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Right Side - Login Form -->
+            <div class="col-lg-6">
+                <div class="auth-form-container">
+                    <!-- Mobile Logo -->
+                    <div class="mobile-logo d-lg-none">
+                        <i class="bi bi-calculator-fill"></i>
+                        <span>NoveMath</span>
+                    </div>
+                    
+                    <div class="auth-form-content">
+                        <h2 class="auth-title">Welcome Back!</h2>
+                        <p class="auth-subtitle">Login to continue your learning journey</p>
+                        
+                        <!-- Flash Messages -->
+                        {% with messages = get_flashed_messages(with_categories=true) %}
+                            {% if messages %}
+                                {% for category, message in messages %}
+                                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                                        {{ message }}
+                                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                    </div>
+                                {% endfor %}
+                            {% endif %}
+                        {% endwith %}
+                        
+                        <form method="POST" action="{{ url_for('auth.login') }}" class="auth-form">
+                            <div class="mb-3">
+                                <label for="email" class="form-label">Email Address</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="bi bi-envelope"></i>
+                                    </span>
+                                    <input type="email" 
+                                           class="form-control" 
+                                           id="email" 
+                                           name="email" 
+                                           placeholder="Enter your email"
+                                           required
+                                           autofocus>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="password" class="form-label">Password</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="bi bi-lock"></i>
+                                    </span>
+                                    <input type="password" 
+                                           class="form-control" 
+                                           id="password" 
+                                           name="password" 
+                                           placeholder="Enter your password"
+                                           required>
+                                    <button class="btn btn-outline-secondary" 
+                                            type="button" 
+                                            id="togglePassword">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3 form-check">
+                                <input type="checkbox" class="form-check-input" id="rememberMe">
+                                <label class="form-check-label" for="rememberMe">
+                                    Remember me
+                                </label>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary w-100 btn-auth">
+                                <i class="bi bi-box-arrow-in-right me-2"></i>
+                                Login
+                            </button>
+                        </form>
+                        
+                        <div class="auth-links">
+                            <a href="{{ url_for('auth.forgot_password') }}" class="forgot-link">
+                                Forgot password?
+                            </a>
+                        </div>
+                        
+                        <div class="auth-divider">
+                            <span>Don't have an account?</span>
+                        </div>
+                        
+                        <a href="{{ url_for('auth.register') }}" class="btn btn-outline-primary w-100">
+                            <i class="bi bi-person-plus me-2"></i>
+                            Create Account
+                        </a>
+                    </div>
+                    
+                    <div class="auth-footer">
+                        <p>&copy; 2026 NoveMath LMS. All rights reserved.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Toggle password visibility
+    document.getElementById('togglePassword').addEventListener('click', function() {
+        const password = document.getElementById('password');
+        const icon = this.querySelector('i');
+        
+        if (password.type === 'password') {
+            password.type = 'text';
+            icon.classList.remove('bi-eye');
+            icon.classList.add('bi-eye-slash');
+        } else {
+            password.type = 'password';
+            icon.classList.remove('bi-eye-slash');
+            icon.classList.add('bi-eye');
+        }
+    });
+</script>
+{% endblock %}

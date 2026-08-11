@@ -1,0 +1,46 @@
+{
+  "module": {
+    "id": "quadratic-equations-complete",
+    "title": "Solving Quadratic Equations",
+    "description": "Learn multiple methods to solve quadratic equations: extracting square roots, factoring, completing the square, and the quadratic formula",
+    "grade_level": 7,
+    "subject": "Mathematics",
+    "estimated_duration": "6-8 hours",
+    "xp_value": 500,
+    "coin_value": 100,
+    "order": 1,
+    "prerequisites": ["basic-algebra", "factoring-basics"],
+    "learning_objectives": [
+      "Identify and write quadratic equations in standard form",
+      "Solve quadratic equations by extracting square roots",
+      "Solve quadratic equations by factoring",
+      "Solve quadratic equations by completing the square",
+      "Solve quadratic equations using the quadratic formula"
+    ]
+  },
+  "lessons": [
+    {
+      "id": "lesson-1-intro-standard-form",
+      "module_id": "quadratic-equations-complete",
+      "title": "Introduction to Quadratic Equations",
+      "description": "Understanding quadratic equations and standard form",
+      "order": 1,
+      "duration": "45 minutes",
+      "xp_value": 50,
+      "coin_value": 10,
+      "sections": [
+        {
+          "section_id": "intro-definition",
+          "title": "What is a Quadratic Equation?",
+          "type": "theory",
+          "content": {
+            "text": "A quadratic equation in one variable is a mathematical sentence of degree 2.",
+            "standard_form": "ax² + bx + c = 0",
+            "conditions": "where a, b, and c are real numbers and a ≠ 0",
+            "terms": [
+              {"name": "ax²", "description": "the quadratic term"},
+              {"name": "bx", "description": "the linear term"},
+              {"name": "c", "description": "the constant term"}
+            ]
+          }
+        },
