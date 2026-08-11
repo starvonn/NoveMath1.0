@@ -22,7 +22,7 @@ class FirestoreService:
             # Check if Firebase app is already initialized
             firebase_admin.get_app()
         except ValueError:
-            # Initialize Firebase — prefer JSON env var (Railway/cloud), fall back to file path
+            # Prefer JSON env var (Railway/cloud), fall back to file path (local)
             cred_json = os.getenv('FIREBASE_CREDENTIALS_JSON')
             if cred_json:
                 import json
@@ -39,8 +39,20 @@ class FirestoreService:
                         "Firebase credentials not found. Set FIREBASE_CREDENTIALS_JSON env var "
                         f"or place the credentials file at '{cred_path}'."
                     )
-        
-        self._db = firestore.client()
+
+        # Build Firestore client with scoped credentials so it uses REST (HTTPS)
+        # instead of gRPC — avoids indefinite hangs on Railway and restricted networks
+        import google.auth.transport.requests
+        from google.cloud.firestore_v1.client import Client as FSClient
+        fa_app = firebase_admin.get_app()
+        fa_cred = fa_app.credential.get_credential()
+        scoped_cred = fa_cred.with_scopes([
+            'https://www.googleapis.com/auth/datastore',
+            'https://www.googleapis.com/auth/cloud-platform',
+        ])
+        auth_req = google.auth.transport.requests.Request()
+        scoped_cred.refresh(auth_req)
+        self._db = FSClient(project=fa_app.project_id, credentials=scoped_cred)
     
     @property
     def db(self):
